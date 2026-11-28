@@ -1,6 +1,6 @@
 # Job Hunter
 
-An automated, configurable job-search and ATS application pipeline in Python. It scrapes public job boards and ATS APIs, filters and scores each posting against your CV profile, deduplicates across sources, tracks your pipeline in Google Sheets + Excel, and assists with filling browser application forms.
+A **100% open-source (MIT) and completely free** automated job-search and ATS application pipeline in Python. It scrapes public job boards and ATS APIs, filters and scores each posting against your CV profile, deduplicates across sources, tracks your pipeline in local Excel + optional free Google Sheets, and assists with filling browser application forms—with zero paid APIs or subscriptions required.
 
 > **Note:** The repository ships with an example configuration (`config.example.yaml` / `config.yaml`) tailored to Cloud/DevSecOps roles as a working reference. Edit `config.yaml` and `apply_profile.yaml` to adapt it to **any role, industry, or location**.
 
@@ -18,30 +18,52 @@ An automated, configurable job-search and ATS application pipeline in Python. It
 
 ---
 
-## Quick Start (Windows)
+## Quick Start
 
-1. **Clone and set up the virtual environment**:
+### Option A: Set Up Using an AI Coding Agent (Claude Code / Codex / Antigravity)
+
+The fastest way to personalize **Job Hunter** for your own resume, target roles, and city:
+
+1. Clone the repo and drop your resume PDF into `apply/resume/`:
    ```powershell
    git clone https://github.com/sandeep-logs/job-hunter.git
    cd job-hunter
-   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Time "07:30"
    ```
-   `setup.ps1` creates `.venv`, installs dependencies, installs browser support, creates `credentials/`, `data/`, and `logs/`, and optionally registers a daily Windows Scheduled Task.
+2. Open the `job-hunter` folder in **Claude Code**, **OpenAI Codex**, or **Google Antigravity** and paste this prompt:
+   > Read `README.md`, `config.yaml`, `apply_profile.example.yaml`, and my resume in `apply/resume/`. Run `powershell -ExecutionPolicy Bypass -File .\setup.ps1` (without scheduling any background task), create `apply_profile.yaml` from `apply_profile.example.yaml` with my details, and update `config.yaml` (`profile.skills_*`, `profile.titles_*`, `search.keywords`, `search.locations`, and `search.work_mode`) to match my target roles and preferred locations. Then run `python -m jobscraper validate` and `python -m jobscraper run --dry-run`.
+
+---
+
+### Option B: Manual Setup (Windows)
+
+1. **Clone and install dependencies** (does **not** create any scheduled task):
+   ```powershell
+   git clone https://github.com/sandeep-logs/job-hunter.git
+   cd job-hunter
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+   `setup.ps1` creates `.venv`, installs Python dependencies and browser support, creates `credentials/`, `data/`, and `logs/`, and copies `apply_profile.example.yaml` → `apply_profile.yaml` if it doesn't exist yet.
 
 2. **Configure for your own job search**:
-   - Copy `apply_profile.example.yaml` → `apply_profile.yaml` and fill in your name, contact info, experience, and resume path (place your resume PDF in `apply/resume/`). Both `apply_profile.yaml` and `apply/resume/*` are git-ignored.
+   - Edit `apply_profile.yaml` (git-ignored) with your name, contact info, experience, and resume path (place your resume PDF in `apply/resume/`, also git-ignored).
    - Edit `config.yaml` (or copy `config.example.yaml`) to set your own:
      - `profile.skills_core`, `profile.skills_high_value`, `profile.skills_ai` (optional priority keywords)
      - `profile.titles_primary`, `profile.titles_exclude`, `profile.seniority_min_years`, `profile.seniority_max_years`
      - `search.keywords`, `search.locations`, `search.work_mode` (`allow_remote`, `allow_hybrid`, `hybrid_cities`, `allow_onsite`, `onsite_cities`)
      - `scoring.weights` and `scoring.min_score`
-   - *(Optional)* Follow [SETUP_GOOGLE.md](SETUP_GOOGLE.md) to connect a Google Sheet; otherwise `--dry-run` writes `data/jobs_latest.xlsx` locally.
+   - *(Optional)* Follow [SETUP_GOOGLE.md](SETUP_GOOGLE.md) to connect a free Google Sheet; otherwise `--dry-run` writes `data/jobs_latest.xlsx` locally.
 
 3. **Test and run**:
    ```powershell
    .\.venv\Scripts\Activate.ps1
    python -m jobscraper validate
    python -m jobscraper run --dry-run
+   ```
+
+4. **Optional Daily Scheduling (Opt-In)**:
+   If you want Windows Task Scheduler to run the scraper automatically every day, pass `-Schedule`:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Schedule -Time "07:30"
    ```
 
 ---

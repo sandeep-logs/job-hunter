@@ -1,6 +1,6 @@
-param(
+﻿param(
     [string]$Time = "07:30",
-    [switch]$NoTask
+    [switch]$Schedule
 )
 
 $ErrorActionPreference = "Stop"
@@ -88,8 +88,16 @@ if (-not (Test-Path $creds)) {
     Write-Host "Until then, runs still produce data\jobs_latest.xlsx."
 }
 
-# ---------------------------------------------------------------- task
-if (-not $NoTask) {
+# ---------------------------------------------------------------- profile
+$profilePath = Join-Path $root "apply_profile.yaml"
+$profileExample = Join-Path $root "apply_profile.example.yaml"
+if (-not (Test-Path $profilePath) -and (Test-Path $profileExample)) {
+    Copy-Item $profileExample $profilePath
+    Write-Host "Created apply_profile.yaml from apply_profile.example.yaml — fill in your details before running apply." -ForegroundColor Yellow
+}
+
+# ---------------------------------------------------------------- task (opt-in)
+if ($Schedule) {
     $taskName = "JobScraper Daily"
     $bat = Join-Path $root "run.bat"
     Write-Host ""
@@ -102,6 +110,10 @@ if (-not $NoTask) {
         Write-Host $result
         Write-Host "Create it manually in Task Scheduler, pointing at: $bat"
     }
+} else {
+    Write-Host ""
+    Write-Host "No scheduled task was created (opt-in)." -ForegroundColor Cyan
+    Write-Host "  To run daily on a schedule later: .\setup.ps1 -Schedule -Time `"07:30`""
 }
 
 Write-Host ""
