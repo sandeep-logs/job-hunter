@@ -1,0 +1,624 @@
+# =====================================================================
+# EXAMPLE CONFIGURATION
+# Ships with a Cloud/DevSecOps + Hyderabad/Remote example.
+# Edit skills, titles, search.keywords, search.locations, and
+# search.work_mode to match your own target roles and location.
+# =====================================================================
+# =====================================================================
+# Job Scraper configuration
+# Edit this file, not the code. Everything here is safe to change.
+# Paths are relative to this file unless absolute.
+# =====================================================================
+
+profile:
+  name: "Your Name"
+  years_experience: 6.5
+
+  # Roles that ask for fewer years than this are treated as too junior.
+  seniority_min_years: 3
+  # Roles that ask for more than this are treated as a stretch and skipped.
+  seniority_max_years: 12
+
+  # Skills that earn normal weight when they appear in a job's title/description.
+  skills_core:
+    - azure
+    - aws
+    - terraform
+    - bicep
+    - infrastructure as code
+    - kubernetes
+    - helm
+    - docker
+    - gitops
+    - github actions
+    - azure devops
+    - jenkins
+    - ci/cd
+    - devsecops
+    - platform engineering
+    - cloud security
+    - trivy
+    - sonarqube
+    - black duck
+    - sdelements
+    - notation
+    - key vault
+    - managed identity
+    - rbac
+    - workload identity
+    - private endpoints
+    - iam
+    - gatekeeper
+    - istio
+    - jaeger
+    - kiali
+    - grafana
+    - prometheus
+    - azure monitor
+    - log analytics
+    - application insights
+    - cloudwatch
+    - elk
+    - splunk
+    - python
+    - bash
+    - powershell
+    - ansible
+    - aks
+    - eks
+    - container
+    - supply chain security
+    - sre
+    - observability
+
+  # Skills that count double â€” these are your strongest differentiators.
+  skills_high_value:
+    - kubernetes
+    - terraform
+    - devsecops
+    - cloud security
+    - github actions
+    - aks
+    - azure
+    - aws
+    - platform engineering
+    - supply chain security
+    - workload identity
+
+  # AI vocabulary. Presence of these drives the AI-richness score and the
+  # priority boost, because AI-rich roles are the stated switch priority.
+  skills_ai:
+    - ai agent
+    - ai agents
+    - agentic
+    - llm
+    - large language model
+    - genai
+    - generative ai
+    - mlops
+    - llmops
+    - ai platform
+    - ai infrastructure
+    - ai security
+    - prompt engineering
+    - rag
+    - retrieval augmented generation
+    - vector database
+    - model deployment
+    - model serving
+    - ai workflow
+    - ai governance
+    - ai engineering
+    - machine learning platform
+    - ml platform
+    - gpu
+    - cuda
+    - inference
+    - fine-tuning
+    - openai
+    - anthropic
+    - langchain
+
+  # Title phrases that define the core target.
+  titles_primary:
+    - devsecops
+    - devsecops engineer
+    - platform engineer
+    - cloud security engineer
+    - cloud security architect
+    - devops engineer
+    - site reliability engineer
+    - sre
+    - kubernetes engineer
+    - cloud engineer
+    - infrastructure engineer
+    - platform security engineer
+    - security engineer
+    - build engineer
+    - release engineer
+    - cloud architect
+    - platform architect
+
+  # AI-rich title phrases â€” these always score maximum role fit.
+  titles_ai:
+    - ai platform engineer
+    - ai infrastructure engineer
+    - mlops engineer
+    - llmops engineer
+    - ai security engineer
+    - ai devops engineer
+    - genai engineer
+    - generative ai engineer
+    - ai engineer
+    - machine learning platform engineer
+    - ml platform engineer
+    - ai cloud engineer
+    - ai systems engineer
+    - ai solutions engineer
+
+  # Any title containing one of these is dropped outright.
+  titles_exclude:
+    - intern
+    - internship
+    - fresher
+    - graduate
+    - junior
+    - jr
+    - associate
+    - trainee
+    - apprentice
+    - sales
+    - account executive
+    - recruiter
+    - talent acquisition
+    - marketing
+    - customer support
+    - technical support
+    - help desk
+    - engineering manager
+    - manager
+    - director
+    - vice president
+    - vp
+    - head of
+    - business analyst
+    - project manager
+    - scrum master
+    - data entry
+    - outcomes manager
+    - demand planning
+    - account manager
+    - customer success
+    - technical account
+    - solutions consultant
+    - sales engineer
+
+  # Loose role signal used for a partial match when the exact title differs.
+  titles_related_terms:
+    - platform
+    - devops
+    - devsecops
+    - cloud
+    - security
+    - sre
+    - reliability
+    - kubernetes
+    - infrastructure
+    - automation
+    - ai
+    - ml
+    - mlops
+    - llmops
+
+# ---------------------------------------------------------------------
+# What to search for and where
+# ---------------------------------------------------------------------
+search:
+  # Queries sent to LinkedIn / Naukri / Indeed. Keep this list tight:
+  # every query is another request and more chance of a rate-limit.
+  keywords:
+    - "Senior DevSecOps Engineer"
+    - "DevSecOps Engineer"
+    - "Platform Engineer"
+    - "Cloud Security Engineer"
+    - "DevOps Engineer"
+    - "Site Reliability Engineer"
+    - "Kubernetes Engineer"
+    - "AI Platform Engineer"
+    - "MLOps Engineer"
+    - "AI Infrastructure Engineer"
+    - "AI Security Engineer"
+    - "Cloud Engineer"
+
+  locations:
+    linkedin:
+      - "Hyderabad, Telangana, India"
+      - "India"
+    naukri:
+      - "hyderabad"
+      - "india"
+    indeed:
+      - "Hyderabad, Telangana"
+      - "Remote"
+
+  max_age_days: 7
+
+  work_mode:
+    allow_remote: true
+    # Remote postings must mention one of these to be India-eligible, unless
+    # they name an excluded region.
+    remote_include_terms:
+      - india
+      - worldwide
+      - anywhere
+      - global
+      - apac
+      - asia
+      - remote
+    remote_exclude_terms:
+      - us only
+      - u.s. only
+      - usa only
+      - united states only
+      - must be located in the us
+      - must reside in the us
+      - canada only
+      - uk only
+      - united kingdom only
+      - emea only
+      - europe only
+      - australia only
+      - singapore only
+    allow_hybrid: true
+    hybrid_cities:
+      - hyderabad
+    allow_onsite: false
+    onsite_cities: []
+
+  exclude_companies: []
+  exclude_keywords:
+    - unpaid
+    - commission only
+    - internship
+    - "6 days a week"
+  salary_floor_lpa: null
+
+# ---------------------------------------------------------------------
+# Scoring: weights must sum to 1.0
+# ---------------------------------------------------------------------
+scoring:
+  weights:
+    skills: 0.36
+    role: 0.20
+    ai: 0.22
+    seniority: 0.08
+    location: 0.09
+    recency: 0.05
+
+  # Only jobs at or above this score are written to the sheet.
+  min_score: 75
+  # Skills score is matched weight divided by this target, capped at 1.
+  skills_target_weight: 10
+  # AI score is AI weight divided by this target, capped at 1.
+  ai_target_weight: 3.5
+  # Extra points added when a role is meaningfully AI-rich.
+  ai_boost_points:
+    moderate: 5      # ai component >= 0.35
+    strong: 8        # ai component >= 0.70
+
+# ---------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------
+sources:
+  # Public JSON APIs â€” the reliable backbone. Remove any company whose token
+  # 404s during `python -m jobscraper validate`.
+  greenhouse:
+    enabled: true
+    companies:
+      - anthropic
+      - databricks
+      - stripe
+      - cloudflare
+      - mongodb
+      - datadog
+      - elastic
+      - confluent
+      - redis
+      - canonical
+      - gitlab
+      - hashicorp
+      - cohere
+      - scaleai
+      - figma
+      - notion
+      - discord
+      - doordash
+      - coinbase
+      - dropbox
+      - twilio
+      - okta
+      - pagerduty
+      - sentry
+      - postman
+      - wiz
+      - snyk
+      - kong
+      - temporal
+      - dbtlabs
+      - astronomer
+      - weightsandbiases
+      - pinecone
+      - razorpay
+
+  lever:
+    enabled: true
+    # Only tokens confirmed live. Lever 404s for companies that moved ATS.
+    companies:
+      - meesho
+      - cred
+
+  ashby:
+    enabled: true
+    companies:
+      - linear
+      - openai
+      - ramp
+      - vercel
+      - supabase
+      - posthog
+      - elevenlabs
+      - perplexity
+      - anysphere
+      - replit
+      - railway
+      - langchain
+      - mistral
+
+  smartrecruiters:
+    enabled: true
+    companies:
+      - freshworks
+      - visa
+      - bosch
+      - ubisoft
+      - tesco
+
+  # --- Per-company portals on other ATS platforms. Each entry is one
+  # employer's public board; there is no global search to sweep, so add the
+  # companies you actually follow. Check tokens with:
+  #   python -m jobscraper validate --source workday
+  # A dead token is logged once and skipped; it never stops the run.
+
+  workday:
+    enabled: true
+    # Format: tenant@wdN@SiteName, copied from the career-site URL
+    #   https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite
+    #   -> nvidia@wd5@NVIDIAExternalCareerSite
+    # A bare tenant works when the site is the tenant name on wd1.
+    companies:
+      - nvidia@wd5@NVIDIAExternalCareerSite
+      - salesforce@wd12@External_Career_Site
+      - workday@wd5@Workday
+    max_per_company: 60
+    # Optional server-side keyword filter; leave blank to read every posting.
+    search_text: ""
+
+  workable:
+    enabled: true
+    # Board slug from apply.workable.com/{slug}
+    companies:
+      - preply
+      - huggingface
+
+  recruitee:
+    enabled: true
+    # Subdomain from {slug}.recruitee.com. Add the employers you follow:
+    # the feed is https://{slug}.recruitee.com/api/offers/
+    companies: []
+
+  jazzhr:
+    enabled: true
+    # Subdomain from {slug}.applytojob.com. Reads JazzHR's keyless XML export
+    # on app.jazz.co and falls back to the public career page.
+    companies: []
+
+  jobvite:
+    # Off: every jobs.jobvite.com board checked on 2026-11-27 redirected to
+    # search.jobvite.com?invalid=1 (HTTP 403), so no public listing is left to
+    # read. The adapter is kept for if Jobvite publishes boards again.
+    enabled: false
+    # From jobs.jobvite.com/{slug}; a full hostname also works
+    companies: []
+
+  icims:
+    enabled: true
+    # Bare token -> careers-{token}.icims.com; a full hostname also works
+    companies: []
+
+  linkedin:
+    enabled: true
+    max_pages: 2
+    max_queries: 6
+    request_delay: 2.5
+    # LinkedIn list pages don't include the job description. Fetching it
+    # improves scoring but is the main rate-limit risk.
+    fetch_details: true
+    max_detail_fetches: 20
+
+  # Naukri's public API answers "recaptcha required" (HTTP 406) and every page
+  # is a JavaScript shell, so the only way in is a real browser: this drives
+  # the same Brave profile the apply assistant uses and reads the rendered
+  # job cards. Run `python -m jobscraper validate --source naukri` first â€”
+  # it reports how many cards the browser actually saw.
+  #
+  # If it finds none: set headless: false, run validate again, sign in to
+  # Naukri in the window that opens, then set headless back to true. Logins
+  # live in apply/session and persist between runs.
+  naukri:
+    enabled: true
+    mode: browser          # browser | api (the API path needs a captcha token)
+    # Akamai turns a headless browser away with "Access Denied" even after a
+    # sign-in, so Naukri runs in a visible window. Expect a Brave window to
+    # open for the first few minutes of a run.
+    headless: false
+    max_queries: 4
+    max_pages: 1
+    request_delay: 3.0
+    wait_seconds: 20
+    # Descriptions are fetched one job at a time; this caps that work.
+    max_detail_fetches: 10
+    session_dir: ""        # empty = apply.session_dir
+    note: "Browser-rendered; API mode needs a recaptcha token."
+
+  indeed:
+    enabled: true
+    max_pages: 1
+    max_queries: 4
+    request_delay: 4.0
+    max_detail_fetches: 30
+    use_browser: false
+
+  # --- Experimental: these need login or defeat heavy anti-bot. ---
+  # They are off by default so the daily run stays fast and quiet.
+  # Flip enabled to true after reading README "Experimental sources".
+  glassdoor:
+    enabled: false
+    max_pages: 1
+    max_queries: 3
+    request_delay: 4.0
+    use_browser: true
+
+  wellfound:
+    enabled: false
+    max_pages: 1
+    max_queries: 3
+    request_delay: 4.0
+    use_browser: true
+
+  # Instahyre's public job-search API needs no login. Its `skills` filter
+  # takes one term per request, so the sweep below is by skill, not by title.
+  instahyre:
+    enabled: true
+    max_pages: 2
+    request_delay: 1.5
+    skills:
+      - devops
+      - devsecops
+      - kubernetes
+      - platform
+      - cloud security
+      - sre
+      - terraform
+      - ai
+
+  # --- Free remote-only boards. No key, no login, remote-by-definition,
+  # so they feed the "work from Hyderabad, don't move" side of the search. ---
+  remoteok:
+    enabled: true
+  remotive:
+    enabled: true
+    limit: 200
+  jobicy:
+    enabled: true
+    count: 50
+
+  # Himalayas: free, keyless JSON API of remote-only jobs. Unlike the feed
+  # boards above it supports keyword search, so it follows search.keywords.
+  # A free key (himalayas.app/signup/developer) raises the rate limit; put it
+  # here or in the HIMALAYAS_API_KEY environment variable.
+  himalayas:
+    enabled: true
+    max_queries: 8
+    max_pages: 1
+    request_delay: 1.5
+    api_key: ""
+
+  # HiringCafe (hiringcafe.com): aggregates postings from many ATS platforms.
+  # There is no public API; this reads the search page the site renders and
+  # pulls the results out of its embedded __NEXT_DATA__, using a browser
+  # fingerprint. It sits behind Cloudflare, so it may fail on some days â€”
+  # that is logged and the rest of the run continues.
+  # Leave `locations` empty for the site's India + "anywhere in the world"
+  # default; the usual India/worldwide rule still filters each job.
+  hiringcafe:
+    enabled: true
+    max_queries: 6
+    max_pages: 1
+    request_delay: 2.0
+    workplace_types: ["Remote"]
+    commitment_types: ["Full Time"]
+    seniority_levels: ["Mid Level", "Senior Level"]
+    date_fetched_days: 7
+    locations: []
+
+  weworkremotely:
+    # Paid platform â€” disabled by default. Left here (disabled) so it
+    # is obvious it was a deliberate choice, not a forgotten source.
+    enabled: false
+    max_feeds: 2
+
+  cutshort:
+    enabled: false
+    note: "Requires an account; public search is JS-gated."
+
+# ---------------------------------------------------------------------
+# Google Sheets
+# ---------------------------------------------------------------------
+# IMPORTANT: create the Sheet yourself and share it with the service
+# account email as Editor. Service accounts have no Drive storage quota,
+# so they cannot create/own files, but they can edit yours.
+google_sheets:
+  enabled: true
+  credentials_file: "credentials/service_account.json"
+  # A bare Sheet ID or the full Sheet URL both work.
+  spreadsheet_id: ""
+  worksheet_all: "All Jobs"
+  worksheet_new: "New Today"
+  worksheet_applied: "Applied"
+  worksheet_log: "Run Log"
+
+# ---------------------------------------------------------------------
+# Apply assistant
+# ---------------------------------------------------------------------
+# Fills application forms in a real Brave window â€” including multi-step
+# wizards and iframes â€” and stops on the review page. By default it never
+# clicks Submit: you review, press Submit yourself, then press Enter in the
+# terminal so the tracker records it as Applied. Set `submit: true` (or run
+# with --submit) to have it press the final Submit button too.
+apply:
+  profile_file: "apply_profile.yaml"
+  # Forms to prepare in one session.
+  daily_cap: 20
+  screenshots: "apply/screenshots"
+  # Browser profile, so LinkedIn/Instahyre logins survive between runs.
+  session_dir: "apply/session"
+  # Answers learned from forms you filled by hand.
+  learnings_file: "apply_learnings.yaml"
+  # own = the assistant's own Brave profile at apply/session. Sign in there
+  # once to LinkedIn/Instahyre and those logins persist.
+  # attach = connect to a Brave you started with --user-data-dir elsewhere.
+  # Chromium 136 refuses the debugging port on your everyday profile, so
+  # attach can never reach your normal Brave.
+  browser_mode: "own"
+  cdp_url: "http://127.0.0.1:9222"
+  # Used by browser_mode: own. brave | chrome | edge | chromium | auto
+  browser: "brave"
+  # brave.exe (or brave-browser), only needed if it is somewhere unusual.
+  browser_path: ""
+  pause: true
+  headless: false
+  # How many wizard steps (Workday, Lever, LinkedIn Easy Apply) to fill in
+  # one go before stopping.
+  max_steps: 6
+  # false = stop on the review page and let you press Submit yourself.
+  # true  = press the site's final Submit button too (same as --submit).
+  submit: false
+
+output:
+  xlsx_backup: "data/jobs_latest.xlsx"
+
+runtime:
+  request_timeout: 30
+  max_retries: 3
+  log_file: "logs/run.log"
+  log_level: "INFO"

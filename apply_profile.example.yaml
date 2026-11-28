@@ -1,0 +1,39 @@
+# =====================================================================
+# Copy this file to `apply_profile.yaml` and fill in your own details.
+# `apply_profile.yaml` is gitignored so your personal info is never committed.
+# =====================================================================
+
+personal:
+  first_name: "Alex"
+  middle_name: ""
+  last_name: "Morgan"
+  full_name: "Alex Morgan"
+  email: "alex.morgan@example.com"
+  phone: "+1 555 010 0000"
+  city: "Hyderabad"
+  state: "Telangana"
+  country: "India"
+  linkedin: "https://www.linkedin.com/in/your-profile"
+  github: "https://github.com/your-username"
+  portfolio: "https://your-username.github.io"
+
+work:
+  current_title: "Senior DevSecOps Engineer"
+  current_company: "Your Current Company"
+  years_experience: "5"
+  notice_period: "30 days"
+  current_ctc: "1200000"
+  expected_ctc: "1800000"
+  authorized_to_work: "Yes"
+  require_sponsorship: "No"
+  willing_to_relocate: "No"
+
+resume:
+  # Relative to this project folder. Place your PDF in apply/resume/ (gitignored).
+  path: "apply/resume/Your_Resume.pdf"
+
+cover_letter: >
+  I am a Senior DevSecOps Engineer experienced in building secure,
+  automated cloud platforms on Azure and AWS with Terraform, Kubernetes,
+  and CI/CD pipelines. I would welcome the chance to bring this
+  experience to your platform team.

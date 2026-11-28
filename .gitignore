@@ -1,0 +1,33 @@
+# Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Secrets and personal/machine-specific files
+credentials/*.json
+credentials/*.pem
+.env
+config.local.yaml
+apply_profile.yaml
+apply_learnings.yaml
+apply/resume/*
+!apply/resume/.gitkeep
+
+# Generated output
+data/*.xlsx
+data/*.csv
+logs/*.log
+logs/*.log.*
+
+# Apply assistant: screenshots, debug pages, queue state and the browser profile
+apply/screenshots/*
+apply/debug/*
+apply/status_state.json
+apply/session/*
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store

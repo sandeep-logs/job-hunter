@@ -1,0 +1,456 @@
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Iterable
+
+from .models import Job
+
+BOARD_SOURCES = {"linkedin", "naukri", "indeed", "glassdoor", "wellfound", "instahyre", "cutshort"}
+
+
+def _contains_term(text: str, term: str) -> bool:
+    """Substring match, but use word boundaries for short alphanumeric skills.
+
+    This stops 'ai' matching 'email', 'ml' matching 'html', 'aws' matching
+    'laws', and similar false positives.
+    """
+    if not term:
+        return False
+    term = term.lower()
+    if len(term) <= 4 and term.isalnum():
+        return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", text) is not None
+    return term in text
+
+
+def _contains_any(text: str, terms: Iterable[str]) -> bool:
+    return any(_contains_term(text, str(term)) for term in terms)
+
+
+def title_relevant(job: Job, cfg) -> bool:
+    profile = cfg["profile"]
+    title = (job.title or "").lower()
+
+    if _contains_any(title, profile.get("titles_exclude", [])):
+        return False
+    if _contains_any(title, list(profile.get("titles_primary", [])) + list(profile.get("titles_ai", []))):
+        return True
+    if _contains_any(title, profile.get("titles_related_terms", [])):
+        return True
+    return False
+
+
+INDIA_LOCATION_PATTERNS = [
+    r"\bindia\b",
+    r"\bhyderabad\b",
+    r"\bbengaluru\b",
+    r"\bbangalore\b",
+    r"\bpune\b",
+    r"\bmumbai\b",
+    r"\bchennai\b",
+    r"\bgurgaon\b",
+    r"\bgurugram\b",
+    r"\bnoida\b",
+    r"\bnew delhi\b",
+    r"\bdelhi\b",
+    r"\bkolkata\b",
+    r"\bahmedabad\b",
+    r"\bjaipur\b",
+    r"\bkochi\b",
+    r"\btrivandrum\b",
+    r"\bindore\b",
+    r"\bcoimbatore\b",
+]
+
+# A posting is treated as out of reach when its location names one of these
+# and does not mention India. Without this, "Remote - US" roles pass a naive
+# remote check and flood the tracker.
+FOREIGN_LOCATION_PATTERNS = [
+    r"\bunited states\b",
+    r"\bu\.?s\.?a?\b",
+    r"\bcanada\b",
+    r"\bunited kingdom\b",
+    r"\bu\.?k\.?\b",
+    r"\bemea\b",
+    r"\beurope\b",
+    r"\bgermany\b",
+    r"\bfrance\b",
+    r"\bnetherlands\b",
+    r"\bpoland\b",
+    r"\bisrael\b",
+    r"\baustralia\b",
+    r"\bsingapore\b",
+    r"\bjapan\b",
+    r"\bbrazil\b",
+    r"\bmexico\b",
+    r"\bbelgium\b",
+    r"\bcroatia\b",
+    r"\bfinland\b",
+    r"\bireland\b",
+    r"\bsweden\b",
+    r"\bswitzerland\b",
+    r"\bdenmark\b",
+    r"\bnorway\b",
+    r"\bspain\b",
+    r"\bitaly\b",
+    r"\bportugal\b",
+    r"\baustria\b",
+    r"\bnew zealand\b",
+    r"\bsouth korea\b",
+    r"\bhong kong\b",
+    r"\btaiwan\b",
+    r"\bcalifornia\b",
+    r"\bnew york\b",
+    r"\bseattle\b",
+    r"\btexas\b",
+    r"\bmaryland\b",
+    r"\bvirginia\b",
+    r"\bwashington\b",
+    r"\bsan francisco\b",
+    r"\bbay area\b",
+    r"\bchicago\b",
+    r"\bboston\b",
+    r"\baustin\b",
+    r"\blos angeles\b",
+    r"\bdenver\b",
+    r"\batlanta\b",
+    r"\bdallas\b",
+    r"\btoronto\b",
+    r"\bvancouver\b",
+    r"\blondon\b",
+    r"\bdublin\b",
+    r"\bberlin\b",
+    r"\bparis\b",
+    r"\bamsterdam\b",
+    r"\bmadrid\b",
+    r"\bbarcelona\b",
+    r"\bstockholm\b",
+    r"\bcopenhagen\b",
+    r"\bzurich\b",
+    r"\bmunich\b",
+    r"\bwarsaw\b",
+    r"\bprague\b",
+    r"\bathens\b",
+    r"\bbelgrade\b",
+    r"\bistanbul\b",
+    r"\bdubai\b",
+    r"\babu dhabi\b",
+    r"\bdoha\b",
+    r"\briyadh\b",
+    r"\btel aviv\b",
+    r"\bsydney\b",
+    r"\bmelbourne\b",
+    r"\bauckland\b",
+    r"\btokyo\b",
+    r"\bseoul\b",
+    r"\bshanghai\b",
+    r"\bbeijing\b",
+    r"\bshenzhen\b",
+    r"\bkuala lumpur\b",
+    r"\bjakarta\b",
+    r"\bmanila\b",
+    r"\bbangkok\b",
+    r"\bho chi minh\b",
+    r"\bbuenos aires\b",
+    r"\bsao paulo\b",
+    r"\bmexico city\b",
+    r"\bbogota\b",
+    r"\bsantiago\b",
+    r"\blima\b",
+    r"\bmontevideo\b",
+    r"\bcosta rica\b",
+    r"\bkuwait\b",
+    r"\bqatar\b",
+    r"\bgreece\b",
+]
+
+GLOBAL_LOCATION_PATTERNS = [
+    r"\bworldwide\b",
+    r"\banywhere\b",
+    r"\bglobal\b",
+    r"\bapac\b",
+    r"\basia\b",
+    r"\binternational\b",
+]
+
+STRICT_FOREIGN_PATTERNS = [
+    r"must be (?:located|based|residing|resident) in the (?:us|u\.s\.|united states|uk|eu)",
+    r"only (?:open to|considering) (?:candidates|applicants) in the (?:us|u\.s\.|united states|uk|eu)",
+    r"remote within the (?:us|u\.s\.|united states|uk|eu)",
+    r"(?:us|uk|eu)[- ]only",
+]
+
+
+def _matches(text: str, patterns: list[str]) -> bool:
+    return any(re.search(pattern, text) for pattern in patterns)
+
+
+def _location_verdict(job: Job) -> str:
+    """india | foreign | global | remote | unknown — judged from location first.
+
+    Any named place that is not Indian and not explicitly remote is treated as
+    foreign. Listing every city on earth is impossible, so the default for a
+    non-empty location is "you cannot take this from Hyderabad".
+    """
+    location = (job.location or "").strip().lower()
+    description = (job.description or "").strip().lower()
+
+    if _matches(location, INDIA_LOCATION_PATTERNS):
+        return "india"
+    if _matches(location, FOREIGN_LOCATION_PATTERNS):
+        return "foreign"
+    if _matches(location, GLOBAL_LOCATION_PATTERNS):
+        if _matches((job.title or "").lower(), FOREIGN_LOCATION_PATTERNS):
+            return "foreign"
+        return "global"
+    if re.search(r"\b(remote|distributed|home[- ]based|work from home|wfh)\b", location):
+        # "Distributed" can still hide a region in the title, e.g.
+        # "Solutions Engineer - Brazil".
+        if _matches((job.title or "").lower(), FOREIGN_LOCATION_PATTERNS):
+            return "foreign"
+        return "remote"
+
+    if not location:
+        if re.search(r"\b(remote|work from home|wfh)\b", description):
+            if _matches(description, STRICT_FOREIGN_PATTERNS):
+                return "foreign"
+            return "remote"
+        return "unknown"
+
+    return "foreign"
+
+
+def location_fit(job: Job, cfg) -> tuple[float, bool]:
+    """Return (location score 0-1, hard_fail).
+
+    Hard-fails implement the configured rule: remote anywhere India-eligible,
+    hybrid only in Hyderabad, no on-site outside Hyderabad.
+    """
+    work = cfg.section("search").get("work_mode", {})
+    mode = (job.work_mode or "unknown").lower()
+    text = f"{job.location or ''} {(job.description or '').lower()}".lower()
+
+    hybrid_cities = [str(c).lower() for c in work.get("hybrid_cities", [])]
+    onsite_cities = [str(c).lower() for c in work.get("onsite_cities", [])]
+    verdict = _location_verdict(job)
+
+    if mode == "remote":
+        if not work.get("allow_remote", True):
+            return 0.0, True
+        if verdict == "foreign":
+            return 0.0, True
+        if verdict in {"india", "global"}:
+            # A remote job headquartered in Bengaluru costs nothing: the candidate
+            # keeps living in Hyderabad. City only matters for hybrid work.
+            return 1.0, False
+        if verdict == "remote":
+            return 0.85, False
+        return 0.65, False
+
+    if mode == "hybrid":
+        if not work.get("allow_hybrid", True):
+            return 0.0, True
+        if verdict == "foreign":
+            return 0.0, True
+        if _contains_any(text, hybrid_cities):
+            return 1.0, False
+        return 0.0, True
+
+    if mode == "onsite":
+        if work.get("allow_onsite", False) and _contains_any(text, onsite_cities):
+            return 1.0, False
+        return 0.0, True
+
+    # Unknown mode: the location decides.
+    if verdict == "foreign":
+        return 0.0, True
+    if _contains_any(text, hybrid_cities):
+        return 0.60, False
+    if verdict == "india":
+        location = (job.location or "").lower()
+        target_cities = hybrid_cities + (onsite_cities if work.get("allow_onsite", False) else [])
+        if any(city in location for city in target_cities):
+            return 0.60, False
+        if location.strip() in {"india", "india remote", "remote, india"}:
+            return 0.55, False
+        # A named city outside the configured hybrid/onsite cities with no
+        # stated mode is most likely on-site elsewhere.
+        return 0.0, True
+    if verdict in {"global", "remote"}:
+        return 0.85, False
+    return 0.35, False
+
+
+def _exclude(job: Job, reason: str) -> Job:
+    job.excluded = reason
+    return job
+
+
+def score_job(job: Job, cfg) -> Job:
+    profile = cfg["profile"]
+    scoring = cfg.section("scoring")
+    search = cfg.section("search")
+    today = date.today()
+
+    title = (job.title or "").lower()
+    full = f"{title} {job.location or ''} {job.description or ''}".lower()
+
+    # ---------------------------------------------------------- exclusions
+    for term in profile.get("titles_exclude", []):
+        if _contains_term(title, str(term)):
+            return _exclude(job, f"title contains '{term}'")
+
+    for term in search.get("exclude_keywords", []):
+        if _contains_term(full, str(term)):
+            return _exclude(job, f"contains '{term}'")
+
+    excluded_companies = [str(c).lower() for c in search.get("exclude_companies", [])]
+    if job.company.lower() in excluded_companies:
+        return _exclude(job, "company excluded in config")
+
+    if job.posted_at is not None:
+        age = (today - job.posted_at).days
+        if job.source in BOARD_SOURCES and age > int(search.get("max_age_days", 30)):
+            return _exclude(job, f"posted {age} days ago")
+
+    min_years = float(profile.get("seniority_min_years", 0))
+    max_years = float(profile.get("seniority_max_years", 99))
+    if job.required_years is not None:
+        if job.required_years < min_years:
+            return _exclude(job, f"asks only {job.required_years:g} years")
+        if job.required_years > max_years:
+            return _exclude(job, f"asks {job.required_years:g} years")
+
+    location_score, hard_fail = location_fit(job, cfg)
+    if hard_fail:
+        return _exclude(job, "work mode/location does not fit")
+
+    if not title_relevant(job, cfg):
+        return _exclude(job, "title does not match target roles")
+
+    # ---------------------------------------------------------- skills
+    skill_weights: dict[str, float] = {}
+    for skill in profile.get("skills_core", []):
+        skill_weights[str(skill).lower()] = 1.0
+    for skill in profile.get("skills_high_value", []):
+        skill_weights[str(skill).lower()] = 2.0
+
+    present = [skill for skill in skill_weights if _contains_term(full, skill)]
+    matched_weight = sum(skill_weights[skill] for skill in present)
+    skills_target = max(1.0, float(scoring.get("skills_target_weight", 10)))
+    skills_score = min(1.0, matched_weight / skills_target)
+
+    # ---------------------------------------------------------- AI richness
+    ai_terms = sorted({str(t).lower() for t in profile.get("skills_ai", [])}, key=len, reverse=True)
+    ai_matched: list[str] = []
+    ai_weight = 0.0
+    for term in ai_terms:
+        if not _contains_term(full, term):
+            continue
+        if any(term in existing for existing in ai_matched):
+            continue  # avoid counting 'ai agent' when 'ai agents' already matched
+        ai_matched.append(term)
+        ai_weight += 1.5 if _contains_term(title, term) else 1.0
+
+    ai_target = max(0.5, float(scoring.get("ai_target_weight", 3.5)))
+    ai_score = min(1.0, ai_weight / ai_target)
+
+    # ---------------------------------------------------------- role fit
+    is_ai_title = _contains_any(title, profile.get("titles_ai", []))
+    if is_ai_title:
+        role_score = 1.0
+    elif _contains_any(title, profile.get("titles_primary", [])):
+        role_score = 1.0
+    elif _contains_any(title, profile.get("titles_related_terms", [])):
+        role_score = 0.72
+    elif "engineer" in title:
+        role_score = 0.30
+    else:
+        role_score = 0.0
+
+    # ---------------------------------------------------------- seniority
+    seniority_map = {
+        "lead": 1.00,
+        "senior": 1.00,
+        "mid": 0.68,
+        "manager": 0.35,
+        "junior": 0.0,
+        "unknown": 0.60,
+    }
+    seniority_score = seniority_map.get(job.seniority, 0.60)
+    years_experience = float(profile.get("years_experience", 0))
+    if job.required_years is not None:
+        if job.required_years <= years_experience + 1:
+            seniority_score = min(1.0, seniority_score + 0.05)
+        if job.required_years >= years_experience + 4:
+            seniority_score *= 0.85
+
+    # ---------------------------------------------------------- recency
+    if job.posted_at is None:
+        recency_score = 0.60
+    else:
+        age = max(0, (today - job.posted_at).days)
+        if age <= 2:
+            recency_score = 1.00
+        elif age <= 7:
+            recency_score = 0.85
+        elif age <= 14:
+            recency_score = 0.55
+        elif age <= 30:
+            recency_score = 0.30
+        else:
+            recency_score = 0.0
+
+    # ---------------------------------------------------------- total
+    weights = scoring.get("weights", {})
+    total = (
+        float(weights.get("skills", 0.36)) * skills_score
+        + float(weights.get("role", 0.20)) * role_score
+        + float(weights.get("ai", 0.22)) * ai_score
+        + float(weights.get("seniority", 0.08)) * seniority_score
+        + float(weights.get("location", 0.09)) * location_score
+        + float(weights.get("recency", 0.05)) * recency_score
+    )
+
+    boosts = scoring.get("ai_boost_points", {})
+    boost = 0.0
+    if ai_score >= 0.70:
+        boost = float(boosts.get("strong", 8))
+    elif ai_score >= 0.35:
+        boost = float(boosts.get("moderate", 5))
+
+    job.score = round(min(100.0, total * 100 + boost), 1)
+    job.match_label = _label(job.score)
+    job.ai_rich = bool(ai_score >= 0.35 or is_ai_title)
+
+    job.matched_skills = [
+        skill for skill in sorted(present, key=lambda s: (-skill_weights[s], s))
+    ][:10]
+
+    reasons: list[str] = []
+    if job.matched_skills:
+        reasons.append("skills: " + ", ".join(job.matched_skills[:6]))
+    if job.ai_rich:
+        reasons.append("AI-rich")
+    mode = (job.work_mode or "unknown").replace("onsite", "on-site")
+    if mode != "unknown":
+        reasons.append(mode)
+    if job.seniority in {"senior", "lead"}:
+        reasons.append(job.seniority)
+    if job.required_years:
+        reasons.append(f"{job.required_years:g}+ yrs")
+    job.reasons = " • ".join(reasons)
+
+    return job
+
+
+def _label(score: float) -> str:
+    if score >= 85:
+        return "Excellent"
+    if score >= 75:
+        return "Strong"
+    if score >= 65:
+        return "Good"
+    if score >= 60:
+        return "Fair"
+    return "Weak"
