@@ -121,7 +121,18 @@ def _read_tab(service, spreadsheet_id: str, title: str) -> list[dict]:
         response = (
             service.spreadsheets()
             .values()
-            .get(spreadsheetId=spreadsheet_id, range=f"'{title}'!A1:S")
+            .get(
+                spreadsheetId=spreadsheet_id,
+                range=f"'{title}'!A1:S",
+                # Return raw stored values rather than Google's evaluated,
+                # formatted representation.  FORMATTED_VALUE (the default)
+                # forces Sheets' calculation engine to run on every cell
+                # before responding, which causes multi-minute hangs on
+                # sheets that have accumulated many conditional-format rules
+                # over successive runs.  FORMULA is fast in all cases and
+                # gives us exactly what we need: the stored text/number/URL.
+                valueRenderOption="FORMULA",
+            )
             .execute()
         )
     except HttpError as error:
@@ -265,7 +276,11 @@ def update_status(cfg, updates: list[dict]) -> int:
             response = (
                 service.spreadsheets()
                 .values()
-                .get(spreadsheetId=spreadsheet_id, range=f"'{title}'!A1:S")
+                .get(
+                    spreadsheetId=spreadsheet_id,
+                    range=f"'{title}'!A1:S",
+                    valueRenderOption="FORMULA",
+                )
                 .execute()
             )
         except HttpError as error:
@@ -491,6 +506,40 @@ def _format_table(service, spreadsheet_id: str, sheet_id: int | None, row_count:
 
     status_index = COLUMNS.index("Status")
     end_row = max(2, row_count)
+
+    # Remove every existing conditional-format rule on this sheet before
+    # adding the single gradient rule below.  Without this, each run of
+    # the bot appends another rule (at index 0) so the sheet accumulates
+    # N rules after N runs.  Sheets' evaluation engine must recompute all
+    # N rules on every cell read, which causes multi-minute API timeouts.
+    try:
+        meta = (
+            service.spreadsheets()
+            .get(
+                spreadsheetId=spreadsheet_id,
+                fields="sheets(properties.sheetId,conditionalFormats)",
+            )
+            .execute()
+        )
+        existing_rules = next(
+            (
+                s.get("conditionalFormats", [])
+                for s in meta.get("sheets", [])
+                if s.get("properties", {}).get("sheetId") == sheet_id
+            ),
+            [],
+        )
+        # Delete from highest index first so indices stay stable.
+        delete_requests = [
+            {"deleteConditionalFormatRule": {"sheetId": sheet_id, "index": i}}
+            for i in reversed(range(len(existing_rules)))
+        ]
+        if delete_requests:
+            service.spreadsheets().batchUpdate(
+                spreadsheetId=spreadsheet_id, body={"requests": delete_requests}
+            ).execute()
+    except Exception as error:
+        log.debug("Could not clear existing conditional-format rules: %s", error)
 
     requests = [
         {
