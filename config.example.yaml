@@ -580,39 +580,15 @@ google_sheets:
 # ---------------------------------------------------------------------
 # Apply assistant
 # ---------------------------------------------------------------------
-# Fills application forms in a real Brave window â€” including multi-step
-# wizards and iframes â€” and stops on the review page. By default it never
-# clicks Submit: you review, press Submit yourself, then press Enter in the
-# terminal so the tracker records it as Applied. Set `submit: true` (or run
-# with --submit) to have it press the final Submit button too.
+# Opens each application link directly in your everyday browser profile.
+# You review and submit manually, then record status and notes in the CLI:
+# Enter = Applied, s = Skip, q = Save & Quit.
 apply:
-  profile_file: "apply_profile.yaml"
-  # Forms to prepare in one session.
+  # Applications to open per session (sorted by highest match score).
   daily_cap: 20
-  screenshots: "apply/screenshots"
-  # Browser profile, so LinkedIn/Instahyre logins survive between runs.
-  session_dir: "apply/session"
-  # Answers learned from forms you filled by hand.
-  learnings_file: "apply_learnings.yaml"
-  # own = the assistant's own Brave profile at apply/session. Sign in there
-  # once to LinkedIn/Instahyre and those logins persist.
-  # attach = connect to a Brave you started with --user-data-dir elsewhere.
-  # Chromium 136 refuses the debugging port on your everyday profile, so
-  # attach can never reach your normal Brave.
-  browser_mode: "own"
-  cdp_url: "http://127.0.0.1:9222"
-  # Used by browser_mode: own. brave | chrome | edge | chromium | auto
+  # Preferred browser: brave | chrome | edge | auto (defaults to system default browser).
   browser: "brave"
-  # brave.exe (or brave-browser), only needed if it is somewhere unusual.
   browser_path: ""
-  pause: true
-  headless: false
-  # How many wizard steps (Workday, Lever, LinkedIn Easy Apply) to fill in
-  # one go before stopping.
-  max_steps: 6
-  # false = stop on the review page and let you press Submit yourself.
-  # true  = press the site's final Submit button too (same as --submit).
-  submit: false
 
 output:
   xlsx_backup: "data/jobs_latest.xlsx"
