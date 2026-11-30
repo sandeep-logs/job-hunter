@@ -35,16 +35,15 @@ class FakeSheets:
     def values(self):
         return self
 
-    def get(self, spreadsheetId, range=None, fields=None):
-        if range is None:  # metadata call from _ensure_tabs
-            return FakeRequest(
-                {
-                    "sheets": [
-                        {"properties": {"title": title, "sheetId": index}}
-                        for index, title in enumerate(self.tabs)
-                    ]
-                }
-            )
+    def get(self, spreadsheetId, range=None, fields=None, **kwargs):
+        # Accept any extra keyword arguments (e.g. valueRenderOption) so the
+        # fake tolerates the same call shapes as the real Google Sheets client.
+        if range is None:  # metadata call from _ensure_tabs / _format_table
+            sheets_list = [
+                {"properties": {"title": title, "sheetId": index}, "conditionalFormats": []}
+                for index, title in enumerate(self.tabs)
+            ]
+            return FakeRequest({"sheets": sheets_list})
         title = range.split("!")[0].strip("'")
         return FakeRequest({"values": self.tabs.get(title, [])})
 
