@@ -24,7 +24,7 @@ class IndeedSource(BaseSource):
         search = self.cfg.section("search")
 
         keywords = [str(k) for k in search.get("keywords", [])][: int(settings.get("max_queries", 4))]
-        locations = search.get("locations", {}).get("indeed", ["Hyderabad, Telangana"])
+        locations = search.get("locations", {}).get("indeed", ["Remote"])
         max_pages = int(settings.get("max_pages", 1))
         delay = float(settings.get("request_delay", 4.0))
         max_age_days = int(search.get("max_age_days", 7))

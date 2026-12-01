@@ -1,13 +1,10 @@
 from __future__ import annotations
 
 import logging
-import os
-import subprocess
-import webbrowser
 from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
 
+from ..browser import open_url_in_browser
 from ..config import Config
 from ..output.excel import read_existing as read_excel, write as write_excel
 from ..output.sheets import read_existing as read_sheets, update_status
@@ -73,31 +70,9 @@ def _row_key(row: dict) -> str:
     return f"{company}|{title}" if company or title else ""
 
 
-def _open_url(url: str, browser_pref: str = "", browser_path: str = "") -> None:
-    """Open URL in user's everyday browser profile."""
-    if browser_path and Path(browser_path).exists():
-        try:
-            subprocess.Popen([browser_path, url])
-            return
-        except Exception as error:
-            log.debug("Could not launch configured browser path: %s", error)
-
-    if browser_pref and browser_pref.lower() == "brave":
-        candidates = [
-            Path(os.environ.get("PROGRAMFILES", "C:\\Program Files")) / "BraveSoftware" / "Brave-Browser" / "Application" / "brave.exe",
-            Path(os.environ.get("LOCALAPPDATA", "")) / "BraveSoftware" / "Brave-Browser" / "Application" / "brave.exe",
-            Path(os.environ.get("PROGRAMFILES(X86)", "C:\\Program Files (x86)")) / "BraveSoftware" / "Brave-Browser" / "Application" / "brave.exe",
-        ]
-        for candidate in candidates:
-            if candidate.exists():
-                try:
-                    subprocess.Popen([str(candidate), url])
-                    return
-                except Exception as error:
-                    log.debug("Could not launch Brave executable: %s", error)
-
-    # Standard fallback to system default browser
-    webbrowser.open(url)
+def _open_url(url: str, browser_pref: str = "auto", browser_path: str = "") -> None:
+    """Open URL in the user's configured or system default browser profile."""
+    open_url_in_browser(url, browser_pref=browser_pref, browser_path=browser_path)
 
 
 def _flush_updates(cfg, pending: list[dict], dry_run: bool) -> int:
@@ -159,14 +134,11 @@ def prepare_applications(
     cfg: Config,
     limit: int | None = None,
     only: str | None = None,
-    pause: bool | None = None,
-    headless: bool | None = None,
     dry_run: bool = False,
-    submit: bool | None = None,
 ) -> list[ApplicationOutcome]:
     settings = cfg.section("apply")
     daily_cap = int(limit or settings.get("daily_cap", 20))
-    browser_pref = str(settings.get("browser", "brave"))
+    browser_pref = str(settings.get("browser", "auto"))
     browser_path = str(settings.get("browser_path", "") or "")
 
     # Read existing tracker from Google Sheets if enabled, else Excel

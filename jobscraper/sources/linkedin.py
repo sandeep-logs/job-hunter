@@ -28,7 +28,7 @@ class LinkedInSource(BaseSource):
         search = self.cfg.section("search")
 
         keywords = [str(k) for k in search.get("keywords", [])][: int(settings.get("max_queries", 10))]
-        locations = search.get("locations", {}).get("linkedin", ["India"])
+        locations = search.get("locations", {}).get("linkedin", ["Worldwide"])
         max_pages = int(settings.get("max_pages", 2))
         delay = float(settings.get("request_delay", 2.5))
         max_age_days = int(search.get("max_age_days", 7))

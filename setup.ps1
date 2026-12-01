@@ -81,19 +81,11 @@ Write-Host "Dependencies installed." -ForegroundColor Green
 $creds = Join-Path $root "credentials\service_account.json"
 if (-not (Test-Path $creds)) {
     Write-Host ""
-    Write-Host "Google Sheets is not wired up yet." -ForegroundColor Yellow
+    Write-Host "Google Sheets is optional and not wired up yet." -ForegroundColor Yellow
     Write-Host "  1. Follow SETUP_GOOGLE.md (takes about 10 minutes)."
     Write-Host "  2. Save the service-account key to: $creds"
-    Write-Host "  3. Paste the Sheet ID into config.yaml under google_sheets.spreadsheet_id"
+    Write-Host "  3. Set google_sheets.enabled: true and spreadsheet_id in config.yaml"
     Write-Host "Until then, runs still produce data\jobs_latest.xlsx."
-}
-
-# ---------------------------------------------------------------- profile
-$profilePath = Join-Path $root "apply_profile.yaml"
-$profileExample = Join-Path $root "apply_profile.example.yaml"
-if (-not (Test-Path $profilePath) -and (Test-Path $profileExample)) {
-    Copy-Item $profileExample $profilePath
-    Write-Host "Created apply_profile.yaml from apply_profile.example.yaml — fill in your details before running apply." -ForegroundColor Yellow
 }
 
 # ---------------------------------------------------------------- task (opt-in)
@@ -118,9 +110,9 @@ if ($Schedule) {
 
 Write-Host ""
 Write-Host "=== Next steps ===" -ForegroundColor Cyan
-Write-Host "  1. Check sources:                    python -m jobscraper validate"
-Write-Host "  2. Test without writing to Google:  run.bat --dry-run"
-Write-Host "  3. Do a real run:                    run.bat"
-Write-Host "  4. Prepare application forms:        .\apply.bat --limit 1"
-Write-Host "  5. Check logs:                       logs\run.log and logs\scheduler.log"
+Write-Host "  1. Check sources:                    .\.venv\Scripts\python.exe -m jobscraper validate"
+Write-Host "  2. Test without writing to Google:  .\run.bat --dry-run"
+Write-Host "  3. Do a real run:                    .\run.bat"
+Write-Host "  4. Open top jobs in browser:         .\job-apply-bot.bat"
+Write-Host "  5. Check logs:                       logs\run.log"
 Write-Host ""

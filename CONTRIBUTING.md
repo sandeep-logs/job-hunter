@@ -12,5 +12,5 @@ Direct pushes to `main` are blocked. All changes must go through a Pull Request 
    ```bash
    python -m unittest discover -s tests
    ```
-3. **Ensure no personal data is staged** (`apply_profile.yaml`, `apply_learnings.yaml`, `credentials/*.json`, `apply/resume/*.pdf`).
+3. **Ensure no personal data is staged** (`credentials/*.json`, `data/*.xlsx`, `data/*.json`, `logs/*.log`).
 4. **Open a Pull Request** targeting `main`. CI (`test`) must pass and `@sandeep-logs` must approve before merging.

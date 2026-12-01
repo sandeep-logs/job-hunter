@@ -16,5 +16,5 @@ openpyxl>=3.1
 google-api-python-client>=2.100
 google-auth>=2.23
 
-# Apply assistant: drives a real browser to fill application forms.
+# Browser scraping (used when browser-mode sources such as Naukri are enabled)
 playwright>=1.44
