@@ -185,63 +185,115 @@ def _matches(text: str, patterns: list[str]) -> bool:
     return any(re.search(pattern, text) for pattern in patterns)
 
 
-def _location_verdict(job: Job) -> str:
-    """india | foreign | global | remote | unknown — judged from location first.
+COUNTRY_ALIASES: dict[str, list[str]] = {
+    "india": INDIA_LOCATION_PATTERNS,
+    "united states": [
+        r"\bunited states\b", r"\bu\.?s\.?a?\b", r"\bcalifornia\b", r"\bnew york\b",
+        r"\bseattle\b", r"\btexas\b", r"\bmaryland\b", r"\bvirginia\b",
+        r"\bwashington\b", r"\bsan francisco\b", r"\bbay area\b", r"\bchicago\b",
+        r"\bboston\b", r"\baustin\b", r"\blos angeles\b", r"\bdenver\b",
+        r"\batlanta\b", r"\bdallas\b",
+    ],
+    "us": [r"\bunited states\b", r"\bu\.?s\.?a?\b"],
+    "usa": [r"\bunited states\b", r"\bu\.?s\.?a?\b"],
+    "united kingdom": [r"\bunited kingdom\b", r"\bu\.?k\.?\b", r"\blondon\b"],
+    "uk": [r"\bunited kingdom\b", r"\bu\.?k\.?\b", r"\blondon\b"],
+    "canada": [r"\bcanada\b", r"\btoronto\b", r"\bvancouver\b"],
+    "germany": [r"\bgermany\b", r"\bberlin\b", r"\bmunich\b"],
+    "australia": [r"\baustralia\b", r"\bsydney\b", r"\bmelbourne\b"],
+}
 
-    Any named place that is not Indian and not explicitly remote is treated as
-    foreign. Listing every city on earth is impossible, so the default for a
-    non-empty location is "you cannot take this from Hyderabad".
-    """
+
+def _home_patterns(work: dict) -> list[str]:
+    home_countries = [str(c).strip().lower() for c in work.get("home_countries", []) if str(c).strip()]
+    hybrid_cities = [str(c).strip().lower() for c in work.get("hybrid_cities", []) if str(c).strip()]
+    onsite_cities = [str(c).strip().lower() for c in work.get("onsite_cities", []) if str(c).strip()]
+
+    patterns: list[str] = []
+    for term in home_countries + hybrid_cities + onsite_cities:
+        patterns.append(rf"\b{re.escape(term)}\b")
+        patterns.extend(COUNTRY_ALIASES.get(term, []))
+
+    # If the user configured local cities without naming home_countries, infer
+    # the matching country aliases so country-level remote jobs also qualify.
+    if not home_countries and (hybrid_cities or onsite_cities):
+        for city in hybrid_cities + onsite_cities:
+            for country_pats in COUNTRY_ALIASES.values():
+                if any(re.search(pat, city) for pat in country_pats):
+                    patterns.extend(country_pats)
+    return list(dict.fromkeys(patterns))
+
+
+def _foreign_patterns(home_patterns: list[str], work: dict) -> list[str]:
+    exclude_regions = [str(c).strip().lower() for c in work.get("exclude_regions", []) if str(c).strip()]
+    remote_exclude = [str(c).strip().lower() for c in work.get("remote_exclude_terms", []) if str(c).strip()]
+
+    home_set = set(home_patterns)
+    patterns: list[str] = []
+    for term in exclude_regions + remote_exclude:
+        pat = rf"\b{re.escape(term)}\b"
+        if pat not in home_set:
+            patterns.append(pat)
+
+    if home_patterns:
+        all_known = INDIA_LOCATION_PATTERNS + FOREIGN_LOCATION_PATTERNS
+        for pat in all_known:
+            if pat not in home_set:
+                patterns.append(pat)
+    return patterns
+
+
+def _location_verdict(job: Job, cfg=None) -> str:
+    """home | foreign | global | remote | unknown — judged from location and configured region."""
+    work = cfg.section("search").get("work_mode", {}) if cfg is not None else {}
+    home_patterns = _home_patterns(work)
+    foreign_patterns = _foreign_patterns(home_patterns, work)
+
     location = (job.location or "").strip().lower()
     description = (job.description or "").strip().lower()
+    title = (job.title or "").lower()
 
-    if _matches(location, INDIA_LOCATION_PATTERNS):
-        return "india"
-    if _matches(location, FOREIGN_LOCATION_PATTERNS):
+    if home_patterns and _matches(location, home_patterns):
+        return "home"
+    if foreign_patterns and _matches(location, foreign_patterns):
         return "foreign"
     if _matches(location, GLOBAL_LOCATION_PATTERNS):
-        if _matches((job.title or "").lower(), FOREIGN_LOCATION_PATTERNS):
+        if foreign_patterns and _matches(title, foreign_patterns):
             return "foreign"
         return "global"
     if re.search(r"\b(remote|distributed|home[- ]based|work from home|wfh)\b", location):
-        # "Distributed" can still hide a region in the title, e.g.
-        # "Solutions Engineer - Brazil".
-        if _matches((job.title or "").lower(), FOREIGN_LOCATION_PATTERNS):
+        if foreign_patterns and _matches(title, foreign_patterns):
             return "foreign"
         return "remote"
 
     if not location:
         if re.search(r"\b(remote|work from home|wfh)\b", description):
-            if _matches(description, STRICT_FOREIGN_PATTERNS):
+            if home_patterns and _matches(description, STRICT_FOREIGN_PATTERNS) and not _matches(description, home_patterns):
                 return "foreign"
             return "remote"
         return "unknown"
 
-    return "foreign"
+    # When no home_countries/cities are configured, any non-excluded location is acceptable.
+    return "foreign" if home_patterns else "home"
 
 
 def location_fit(job: Job, cfg) -> tuple[float, bool]:
-    """Return (location score 0-1, hard_fail).
-
-    Hard-fails implement the configured rule: remote anywhere India-eligible,
-    hybrid only in Hyderabad, no on-site outside Hyderabad.
-    """
+    """Return (location score 0-1, hard_fail) from search.work_mode rules."""
     work = cfg.section("search").get("work_mode", {})
     mode = (job.work_mode or "unknown").lower()
     text = f"{job.location or ''} {(job.description or '').lower()}".lower()
 
-    hybrid_cities = [str(c).lower() for c in work.get("hybrid_cities", [])]
-    onsite_cities = [str(c).lower() for c in work.get("onsite_cities", [])]
-    verdict = _location_verdict(job)
+    home_countries = [str(c).strip().lower() for c in work.get("home_countries", []) if str(c).strip()]
+    hybrid_cities = [str(c).strip().lower() for c in work.get("hybrid_cities", []) if str(c).strip()]
+    onsite_cities = [str(c).strip().lower() for c in work.get("onsite_cities", []) if str(c).strip()]
+    verdict = _location_verdict(job, cfg)
 
     if mode == "remote":
         if not work.get("allow_remote", True):
             return 0.0, True
         if verdict == "foreign":
             return 0.0, True
-        if verdict in {"india", "global"}:
-            # A remote job headquartered in Bengaluru costs nothing: the candidate
-            # keeps living in Hyderabad. City only matters for hybrid work.
+        if verdict in {"home", "global"}:
             return 1.0, False
         if verdict == "remote":
             return 0.85, False
@@ -252,29 +304,36 @@ def location_fit(job: Job, cfg) -> tuple[float, bool]:
             return 0.0, True
         if verdict == "foreign":
             return 0.0, True
-        if _contains_any(text, hybrid_cities):
-            return 1.0, False
-        return 0.0, True
+        if hybrid_cities:
+            return (1.0, False) if _contains_any(text, hybrid_cities) else (0.0, True)
+        return (0.85, False) if verdict in {"home", "global"} else (0.0, True)
 
     if mode == "onsite":
-        if work.get("allow_onsite", False) and _contains_any(text, onsite_cities):
-            return 1.0, False
-        return 0.0, True
+        if not work.get("allow_onsite", False):
+            return 0.0, True
+        if verdict == "foreign":
+            return 0.0, True
+        if onsite_cities:
+            return (1.0, False) if _contains_any(text, onsite_cities) else (0.0, True)
+        return (1.0, False) if verdict == "home" else (0.0, True)
 
     # Unknown mode: the location decides.
     if verdict == "foreign":
         return 0.0, True
-    if _contains_any(text, hybrid_cities):
+    if hybrid_cities and _contains_any(text, hybrid_cities):
         return 0.60, False
-    if verdict == "india":
+    if verdict == "home":
         location = (job.location or "").lower()
         target_cities = hybrid_cities + (onsite_cities if work.get("allow_onsite", False) else [])
+        if not target_cities:
+            return 0.75, False
         if any(city in location for city in target_cities):
             return 0.60, False
-        if location.strip() in {"india", "india remote", "remote, india"}:
+        if any(
+            location.strip() in {c, f"{c} remote", f"remote, {c}", f"remote - {c}"}
+            for c in home_countries
+        ):
             return 0.55, False
-        # A named city outside the configured hybrid/onsite cities with no
-        # stated mode is most likely on-site elsewhere.
         return 0.0, True
     if verdict in {"global", "remote"}:
         return 0.85, False

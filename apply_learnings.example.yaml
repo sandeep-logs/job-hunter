@@ -1,8 +1,0 @@
-# =====================================================================
-# Copy this file to `apply_learnings.yaml` (gitignored) or let the
-# apply assistant create it automatically when you press `k` on a form.
-# =====================================================================
-
-answers:
-  "how many years of work experience do you have with kubernetes": "5"
-  "how many years of work experience do you have with terraform": "5"

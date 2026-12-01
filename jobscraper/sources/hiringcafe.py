@@ -105,7 +105,7 @@ class HiringCafeSource(BaseSource):
         return {
             "searchQuery": term,
             "sortBy": "date",  # only "date" actually orders by publish date
-            "locations": settings.get("locations") or INDIA_LOCATION,
+            "locations": settings.get("locations") or [],
             "workplaceTypes": settings.get("workplace_types") or ["Remote"],
             "commitmentTypes": settings.get("commitment_types") or ["Full Time"],
             "seniorityLevel": settings.get("seniority_levels")

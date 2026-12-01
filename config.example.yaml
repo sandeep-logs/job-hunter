@@ -1,6 +1,6 @@
 # =====================================================================
 # EXAMPLE CONFIGURATION
-# Ships with a Cloud/DevSecOps + Hyderabad/Remote example.
+# Ships with a Cloud/DevSecOps + Remote example.
 # Edit skills, titles, search.keywords, search.locations, and
 # search.work_mode to match your own target roles and location.
 # =====================================================================
@@ -232,46 +232,24 @@ search:
 
   locations:
     linkedin:
-      - "Hyderabad, Telangana, India"
-      - "India"
+      - "Worldwide"
     naukri:
-      - "hyderabad"
       - "india"
     indeed:
-      - "Hyderabad, Telangana"
       - "Remote"
 
   max_age_days: 7
 
   work_mode:
     allow_remote: true
-    # Remote postings must mention one of these to be India-eligible, unless
-    # they name an excluded region.
-    remote_include_terms:
-      - india
-      - worldwide
-      - anywhere
-      - global
-      - apac
-      - asia
-      - remote
-    remote_exclude_terms:
-      - us only
-      - u.s. only
-      - usa only
-      - united states only
-      - must be located in the us
-      - must reside in the us
-      - canada only
-      - uk only
-      - united kingdom only
-      - emea only
-      - europe only
-      - australia only
-      - singapore only
+    # Optional: restrict to specific countries (e.g. ["united states"] or ["india"]).
+    # Leave empty to accept matching roles in any country not in exclude_regions.
+    home_countries: []
+    exclude_regions: []
+    remote_include_terms: []
+    remote_exclude_terms: []
     allow_hybrid: true
-    hybrid_cities:
-      - hyderabad
+    hybrid_cities: []
     allow_onsite: false
     onsite_cities: []
 
@@ -322,40 +300,21 @@ sources:
       - mongodb
       - datadog
       - elastic
-      - confluent
-      - redis
       - canonical
       - gitlab
-      - hashicorp
-      - cohere
       - scaleai
       - figma
-      - notion
       - discord
-      - doordash
       - coinbase
       - dropbox
       - twilio
       - okta
       - pagerduty
-      - sentry
-      - postman
-      - wiz
-      - snyk
-      - kong
-      - temporal
-      - dbtlabs
-      - astronomer
-      - weightsandbiases
-      - pinecone
-      - razorpay
 
   lever:
     enabled: true
-    # Only tokens confirmed live. Lever 404s for companies that moved ATS.
-    companies:
-      - meesho
-      - cred
+    # Add Lever company board slugs from jobs.lever.co/{slug}
+    companies: []
 
   ashby:
     enabled: true
@@ -368,11 +327,9 @@ sources:
       - posthog
       - elevenlabs
       - perplexity
-      - anysphere
       - replit
       - railway
       - langchain
-      - mistral
 
   smartrecruiters:
     enabled: true
@@ -445,21 +402,10 @@ sources:
     fetch_details: true
     max_detail_fetches: 20
 
-  # Naukri's public API answers "recaptcha required" (HTTP 406) and every page
-  # is a JavaScript shell, so the only way in is a real browser: this drives
-  # the same Brave profile the apply assistant uses and reads the rendered
-  # job cards. Run `python -m jobscraper validate --source naukri` first â€”
-  # it reports how many cards the browser actually saw.
-  #
-  # If it finds none: set headless: false, run validate again, sign in to
-  # Naukri in the window that opens, then set headless back to true. Logins
-  # live in apply/session and persist between runs.
+  # Naukri (India): browser-rendered via Playwright. Enable if searching in India.
   naukri:
-    enabled: true
+    enabled: false
     mode: browser          # browser | api (the API path needs a captcha token)
-    # Akamai turns a headless browser away with "Access Denied" even after a
-    # sign-in, so Naukri runs in a visible window. Expect a Brave window to
-    # open for the first few minutes of a run.
     headless: false
     max_queries: 4
     max_pages: 1
@@ -467,8 +413,8 @@ sources:
     wait_seconds: 20
     # Descriptions are fetched only for prefiltered candidates; this caps that work.
     max_detail_fetches: 30
-    session_dir: ""        # empty = apply.session_dir
-    note: "Browser-rendered; API mode needs a recaptcha token."
+    session_dir: ""        # empty = apply/session
+    note: "India job board; browser-rendered."
 
   indeed:
     enabled: true
@@ -495,10 +441,9 @@ sources:
     request_delay: 4.0
     use_browser: true
 
-  # Instahyre's public job-search API needs no login. Its `skills` filter
-  # takes one term per request, so the sweep below is by skill, not by title.
+  # Instahyre (India tech job board): public API, enable if searching in India.
   instahyre:
-    enabled: true
+    enabled: false
     max_pages: 2
     request_delay: 1.5
     skills:
@@ -511,8 +456,7 @@ sources:
       - terraform
       - ai
 
-  # --- Free remote-only boards. No key, no login, remote-by-definition,
-  # so they feed the "work from Hyderabad, don't move" side of the search. ---
+  # --- Free remote-only boards. No key, no login, remote-by-definition. ---
   remoteok:
     enabled: true
   remotive:
@@ -538,8 +482,7 @@ sources:
   # pulls the results out of its embedded __NEXT_DATA__, using a browser
   # fingerprint. It sits behind Cloudflare, so it may fail on some days â€”
   # that is logged and the rest of the run continues.
-  # Leave `locations` empty for the site's India + "anywhere in the world"
-  # default; the usual India/worldwide rule still filters each job.
+  # Leave `locations` empty for worldwide results, or pass HiringCafe location objects.
   hiringcafe:
     enabled: true
     max_queries: 6
@@ -552,8 +495,7 @@ sources:
     locations: []
 
   weworkremotely:
-    # Paid platform â€” disabled by default. Left here (disabled) so it
-    # is obvious it was a deliberate choice, not a forgotten source.
+    # Paid platform — disabled by default.
     enabled: false
     max_feeds: 2
 
@@ -562,13 +504,10 @@ sources:
     note: "Requires an account; public search is JS-gated."
 
 # ---------------------------------------------------------------------
-# Google Sheets
+# Google Sheets (optional; see SETUP_GOOGLE.md)
 # ---------------------------------------------------------------------
-# IMPORTANT: create the Sheet yourself and share it with the service
-# account email as Editor. Service accounts have no Drive storage quota,
-# so they cannot create/own files, but they can edit yours.
 google_sheets:
-  enabled: true
+  enabled: false
   credentials_file: "credentials/service_account.json"
   # A bare Sheet ID or the full Sheet URL both work.
   spreadsheet_id: ""
@@ -586,8 +525,8 @@ google_sheets:
 apply:
   # Applications to open per session (sorted by highest match score).
   daily_cap: 20
-  # Preferred browser: brave | chrome | edge | auto (defaults to system default browser).
-  browser: "brave"
+  # Browser: auto (OS default browser) | brave | chrome | edge
+  browser: "auto"
   browser_path: ""
 
 output:

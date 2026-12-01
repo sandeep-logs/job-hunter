@@ -1,17 +1,36 @@
 from __future__ import annotations
 
+from copy import deepcopy
 import unittest
 from datetime import date, timedelta
 
-from jobscraper.config import load_config
+from jobscraper.config import Config, load_config
 from jobscraper.models import Job
 from jobscraper.scoring import score_job
+
+
+def _regional_cfg(base: Config, **work_mode_overrides) -> Config:
+    data = deepcopy(base.data)
+    data["search"]["work_mode"].update(work_mode_overrides)
+    return Config(data, base.path)
 
 
 class ScoringTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cfg = load_config("config.yaml")
+        cls.india_cfg = _regional_cfg(
+            cls.cfg,
+            home_countries=["india"],
+            hybrid_cities=["hyderabad"],
+            allow_onsite=False,
+        )
+        cls.us_cfg = _regional_cfg(
+            cls.cfg,
+            home_countries=["united states"],
+            hybrid_cities=["austin"],
+            allow_onsite=False,
+        )
 
     def make_job(self, **overrides) -> Job:
         values = {
@@ -32,21 +51,40 @@ class ScoringTests(unittest.TestCase):
         return Job(**values)
 
     def test_hybrid_hyderabad_scores_well(self):
-        job = score_job(self.make_job(), self.cfg)
+        job = score_job(self.make_job(), self.india_cfg)
         self.assertEqual(job.excluded, "")
         self.assertGreaterEqual(job.score, 70)
         self.assertIn("kubernetes", job.matched_skills)
 
-    def test_us_remote_is_excluded(self):
-        job = score_job(
+    def test_us_remote_is_allowed_globally_and_excluded_when_india_locked(self):
+        global_job = score_job(
             self.make_job(location="Remote - US", work_mode="remote", source="greenhouse"),
             self.cfg,
         )
-        self.assertTrue(job.excluded)
+        self.assertEqual(global_job.excluded, "")
+
+        india_job = score_job(
+            self.make_job(location="Remote - US", work_mode="remote", source="greenhouse"),
+            self.india_cfg,
+        )
+        self.assertTrue(india_job.excluded)
+
+    def test_us_config_allows_austin_and_excludes_india(self):
+        austin_job = score_job(
+            self.make_job(location="Austin, Texas, United States", work_mode="hybrid"),
+            self.us_cfg,
+        )
+        self.assertEqual(austin_job.excluded, "")
+
+        india_job = score_job(
+            self.make_job(location="Hyderabad, India", work_mode="remote"),
+            self.us_cfg,
+        )
+        self.assertTrue(india_job.excluded)
 
     def test_onsite_bengaluru_is_excluded(self):
         job = score_job(
-            self.make_job(location="Bengaluru, India", work_mode="onsite"), self.cfg
+            self.make_job(location="Bengaluru, India", work_mode="onsite"), self.india_cfg
         )
         self.assertTrue(job.excluded)
 
@@ -82,27 +120,26 @@ class ScoringTests(unittest.TestCase):
         self.assertTrue(job.excluded)
 
     def test_city_labelled_remote_is_allowed(self):
-        # The candidate stays in Hyderabad, so a remote role listed against any
-        # city is fine — he never has to move.
+        # A remote role listed against another city in home_countries is allowed.
         job = score_job(
             self.make_job(
                 location="Bengaluru, India",
                 work_mode="remote",
                 description="Fully remote team. Kubernetes, Terraform and Azure.",
             ),
-            self.cfg,
+            self.india_cfg,
         )
         self.assertEqual(job.excluded, "")
 
     def test_named_city_hybrid_outside_hyderabad_is_excluded(self):
         job = score_job(
-            self.make_job(location="Bengaluru, India", work_mode="hybrid"), self.cfg
+            self.make_job(location="Bengaluru, India", work_mode="hybrid"), self.india_cfg
         )
         self.assertTrue(job.excluded)
 
     def test_remote_india_role_is_allowed(self):
         job = score_job(
-            self.make_job(location="India", work_mode="remote"), self.cfg
+            self.make_job(location="India", work_mode="remote"), self.india_cfg
         )
         self.assertEqual(job.excluded, "")
 

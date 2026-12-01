@@ -27,21 +27,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="fetch and score but do not write to Google Sheets (apply: fill but change nothing)",
+        help="fetch and score without writing to Google Sheets (apply: preview only)",
     )
     parser.add_argument("--source", help="only run one source, e.g. linkedin")
-    parser.add_argument("--limit", type=int, help="cap jobs per source (apply: forms to prepare)")
+    parser.add_argument("--limit", type=int, help="cap jobs per source (apply: jobs to open)")
     parser.add_argument("--job", help="apply: only the job whose title, company, URL or ID matches")
-    parser.add_argument(
-        "--no-pause",
-        action="store_true",
-        help="apply: fill every form without stopping, marking each Prepared",
-    )
-    parser.add_argument(
-        "--submit",
-        action="store_true",
-        help="apply: also press the site's final Submit button (off by default)",
-    )
     parser.add_argument("--verbose", action="store_true", help="debug logging")
     return parser
 
@@ -65,9 +55,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg,
             limit=args.limit,
             only=args.job,
-            pause=False if args.no_pause else None,
             dry_run=args.dry_run,
-            submit=True if args.submit else None,
         )
         return 0
 

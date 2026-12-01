@@ -172,11 +172,11 @@ class HiringCafeTests(unittest.TestCase):
             )
         )
 
-    def test_state_defaults_to_india_and_remote(self):
+    def test_state_defaults_to_worldwide_and_remote(self):
         state = self.source._state("DevSecOps Engineer")
         self.assertEqual(state["searchQuery"], "DevSecOps Engineer")
         self.assertEqual(state["sortBy"], "date")
-        self.assertEqual(state["locations"], hiringcafe.INDIA_LOCATION)
+        self.assertEqual(state["locations"], [])
         self.assertEqual(state["workplaceTypes"], ["Remote"])
         self.assertEqual(state["dateFetchedPastNDays"], 7)
         self.assertIn("searchState=", self.source._url("SRE", 2))

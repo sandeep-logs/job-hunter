@@ -227,7 +227,7 @@ class NaukriSource(BaseSource):
     def _open_browser_page(self, playwright):
         settings = self._settings()
         headless = bool(settings.get("headless", True))
-        from ..apply.filler import launch_context
+        from ..browser import launch_context
 
         session_dir = self.cfg.resolve(
             settings.get("session_dir") or "apply/session"
@@ -236,7 +236,7 @@ class NaukriSource(BaseSource):
             playwright,
             session_dir,
             headless=headless,
-            browser=self.cfg.section("apply").get("browser", "brave"),
+            browser=self.cfg.section("apply").get("browser", "auto"),
             executable_path=self.cfg.section("apply").get("browser_path", ""),
         )
         log.info("naukri: using %s (headless=%s)", browser_name, headless)
@@ -598,7 +598,7 @@ class NaukriSource(BaseSource):
 
         from playwright.sync_api import sync_playwright
 
-        from ..apply.filler import launch_context
+        from ..browser import launch_context
 
         session_dir = self.cfg.resolve(settings.get("session_dir") or "apply/session")
         headless = bool(settings.get("headless", True))
@@ -608,7 +608,7 @@ class NaukriSource(BaseSource):
                 playwright,
                 session_dir,
                 headless=headless,
-                browser=self.cfg.section("apply").get("browser", "brave"),
+                browser=self.cfg.section("apply").get("browser", "auto"),
                 executable_path=self.cfg.section("apply").get("browser_path", ""),
             )
             try:

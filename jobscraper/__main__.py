@@ -7,13 +7,13 @@ def _dependency_help(missing: str) -> str:
         "You are probably running the system Python instead of the project's\n"
         "virtual environment. Use the wrappers, which pick the right one:\n"
         "\n"
-        "    .\\apply.bat --limit 3      prepare application forms\n"
-        "    .\\run.bat                  scrape and update the tracker\n"
+        "    python -m jobscraper run --dry-run    scrape and update Excel\n"
+        "    python -m jobscraper apply --limit 5    open top 5 matches in browser\n"
         "\n"
-        "Or activate the environment first:\n"
+        "On Windows, you can also use the .bat shortcuts or activate .venv first:\n"
         "\n"
-        "    .\\.venv\\Scripts\\Activate.ps1\n"
-        "    python -m jobscraper apply --limit 3\n"
+        "    .\\.venv\\Scripts\\Activate.ps1   (Windows)\n"
+        "    source .venv/bin/activate       (macOS/Linux)\n"
     )
 
 
