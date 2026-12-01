@@ -28,7 +28,7 @@ BODY_FONT = Font(size=10)
 LINK_FONT = Font(size=10, color="0563C1", underline="single")
 THIN = Side(style="thin", color="D9D9D9")
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
-WRAP_COLUMNS = {"Matched Skills", "Why It Fits", "Notes"}
+WRAP_COLUMNS = {"Matched Skills", "Why It Fits", "Notes", "Hiring Contact", "Outreach Draft"}
 
 
 def read_existing(path: str | Path) -> list[dict]:
@@ -101,6 +101,7 @@ def _write_jobs_sheet(workbook: Workbook, title: str, rows: list[dict]) -> None:
         worksheet.column_dimensions[get_column_letter(index)].hidden = True
 
     apply_column = COLUMNS.index("Apply Link") + 1
+    manager_column = COLUMNS.index("Find Manager") + 1
     status_column = COLUMNS.index("Status") + 1
 
     for row_index in range(2, last_row + 1):
@@ -113,11 +114,12 @@ def _write_jobs_sheet(workbook: Workbook, title: str, rows: list[dict]) -> None:
                 wrap_text=COLUMNS[col_index - 1] in WRAP_COLUMNS,
             )
 
-        url = worksheet.cell(row=row_index, column=apply_column).value
-        if url and str(url).startswith("http"):
-            link_cell = worksheet.cell(row=row_index, column=apply_column)
-            link_cell.hyperlink = str(url)
-            link_cell.font = LINK_FONT
+        for link_col in (apply_column, manager_column):
+            url = worksheet.cell(row=row_index, column=link_col).value
+            if url and str(url).startswith("http"):
+                link_cell = worksheet.cell(row=row_index, column=link_col)
+                link_cell.hyperlink = str(url)
+                link_cell.font = LINK_FONT
 
         worksheet.cell(row=row_index, column=1).number_format = "0.0"
 

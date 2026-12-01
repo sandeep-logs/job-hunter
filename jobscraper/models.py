@@ -41,6 +41,11 @@ class Job:
     reasons: str = ""
     excluded: str = ""
 
+    # Outreach metadata
+    hiring_contact: str = ""
+    find_manager_url: str = ""
+    outreach_draft: str = ""
+
     # Carried across runs
     status: str = "New"
     notes: str = ""

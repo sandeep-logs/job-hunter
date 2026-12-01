@@ -43,6 +43,9 @@ def merge_history(
             row["Status"] = old.get("Status") or "New"
             row["Notes"] = old.get("Notes") or ""
             row["First Seen"] = old.get("First Seen") or today_iso
+            row["Hiring Contact"] = old.get("Hiring Contact") or row.get("Hiring Contact") or ""
+            row["Find Manager"] = row.get("Find Manager") or old.get("Find Manager") or ""
+            row["Outreach Draft"] = old.get("Outreach Draft") or row.get("Outreach Draft") or ""
             if not row.get("Posted"):
                 row["Posted"] = old.get("Posted", "")
             if old.get("Job ID"):

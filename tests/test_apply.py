@@ -180,7 +180,7 @@ class BrowserChoiceTests(unittest.TestCase):
 
         with patch.object(filler, "find_brave", return_value=Path("C:/Brave/brave.exe")):
             choices = filler._browser_choices("auto", "")
-        self.assertEqual(choices[0], ("Brave", {"executable_path": "C:/Brave/brave.exe"}))
+        self.assertEqual(choices[0], ("Brave", {"executable_path": str(Path("C:/Brave/brave.exe"))}))
         self.assertIn(("Chrome", {"channel": "chrome"}), choices)
 
     def test_explicit_brave_path_wins(self):

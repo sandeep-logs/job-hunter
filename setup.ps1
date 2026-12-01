@@ -63,14 +63,14 @@ if ($LASTEXITCODE -ne 0) {
 
 # ---------------------------------------------------------------- playwright
 Write-Host ""
-Write-Host "Installing Playwright's Chromium for the apply assistant..."
+Write-Host "Installing Playwright's Chromium for browser scrapers..."
 & $venvPy -m playwright install chromium
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Playwright browser install failed. The scraper still runs; only 'apply' needs it." -ForegroundColor Yellow
+    Write-Host "Playwright browser install failed. HTTP scrapers still run; browser sources need it." -ForegroundColor Yellow
 }
 
 # ---------------------------------------------------------------- folders
-foreach ($dir in @("credentials", "data", "logs", "apply\resume", "apply\screenshots", "apply\session")) {
+foreach ($dir in @("credentials", "data", "logs")) {
     if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
 }
 

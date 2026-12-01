@@ -25,13 +25,11 @@ if errorlevel 1 (
 
 echo.
 echo ============================================================
-echo  Step 2 of 2: filling application forms
+echo  Step 2 of 2: launching application links
 echo ============================================================
 echo Arguments after auto.bat go to the apply step:
-echo   --limit 5        fill at most five forms
+echo   --limit 5        open at most five applications
 echo   --job datadog    one job only
-echo   --submit         also press each site's final Submit
-echo   --no-pause       do not stop for review between jobs
 echo.
 
 ".venv\Scripts\python.exe" -m jobscraper apply --config config.yaml --limit 20 %*

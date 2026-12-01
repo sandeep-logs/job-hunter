@@ -1,6 +1,6 @@
 # Job Hunter
 
-A **100% open-source (MIT) and completely free** automated job-search and ATS application pipeline in Python. It scrapes public job boards and ATS APIs, filters and scores each posting against your CV profile, deduplicates across sources, tracks your pipeline in local Excel + optional free Google Sheets, and assists with filling browser application forms—with zero paid APIs or subscriptions required.
+A **100% open-source (MIT) and completely free** automated job-search and ATS application pipeline in Python. It scrapes public job boards and ATS APIs, filters and scores each posting against your CV profile, deduplicates across sources, tracks your pipeline in local Excel + optional free Google Sheets, and launches applications directly in your everyday browser with instant status tracking—with zero paid APIs or subscriptions required.
 
 > **Note:** The repository ships with an example configuration (`config.example.yaml` / `config.yaml`) tailored to Cloud/DevSecOps roles as a working reference. Edit `config.yaml` and `apply_profile.yaml` to adapt it to **any role, industry, or location**.
 
@@ -13,8 +13,8 @@ A **100% open-source (MIT) and completely free** automated job-search and ATS ap
 3. **Filters hard** before scoring using your rules in `config.yaml`: excluded title keywords, target role terms, seniority bounds, posting age, excluded companies, and work-mode/location rules (remote, hybrid cities, on-site cities).
 4. **Scores** surviving jobs `0–100` on skills, role fit, priority/domain keywords, seniority, location, and recency.
 5. **Deduplicates** across sources (e.g., the same role on LinkedIn, Indeed, and Greenhouse collapses into one row) and across runs.
-6. **Tracks** everything in a cumulative Google Sheet (`All Jobs`, `New Today`, `Applied`, `Run Log`) and a local Excel backup (`data/jobs_latest.xlsx`), preserving your `Status` and `Notes`.
-7. **Prepares applications** with a Playwright/Scrapling browser assistant that fills recognised fields, attaches your resume, handles multi-step wizards and iframes, and **pauses on the review step** so you always inspect before submitting.
+6. **Tracks & prepares outreach** in a cumulative Google Sheet (`All Jobs`, `New Today`, `Applied`, `Run Log`) and a local Excel backup (`data/jobs_latest.xlsx`), preserving your `Status`, `Notes`, `Hiring Contact` (public LinkedIn hiring team & JD emails), a 1-click `Find Manager` LinkedIn search link, and `Outreach Draft` (with full JDs cached locally in `data/job_descriptions.json` for AI-assisted drafting).
+7. **Launches applications** by opening target jobs directly in your everyday browser profile (where your logins, cookies, and autofill already reside), letting you inspect and submit manually, then instantly updates your status and notes across both Google Sheets and Excel.
 
 ---
 
@@ -75,7 +75,7 @@ Each bot is a double-clickable batch file sharing the same tracker:
 | Bot | File | What it does |
 | --- | --- | --- |
 | **Job Hunt Bot** | `job-hunt-bot.bat` | Scrapes enabled sources, filters and scores against your config, and updates Google Sheets + Excel. |
-| **Job Apply Bot** | `job-apply-bot.bat` | Opens highest-scoring `New` rows in a browser, fills recognised fields, attaches your CV, and pauses for review. |
+| **Job Apply Bot** | `job-apply-bot.bat` | Opens highest-scoring `New` rows in your everyday browser, prompts for status/notes, and updates Excel + Google Sheets. |
 | **Job Tracker Bot** | `job-tracker-bot.bat` | Reconciles `Status` across the Google Sheet tabs and refreshes `data/jobs_latest.xlsx`. |
 
 ---
@@ -89,10 +89,9 @@ Each bot is a double-clickable batch file sharing the same tracker:
 | `python -m jobscraper run --source linkedin` | Run a single source |
 | `python -m jobscraper run --limit 20` | Cap jobs per source (useful for testing) |
 | `python -m jobscraper validate` | Verify configured sources and company tokens |
-| `python -m jobscraper apply` | Prepare up to `apply.daily_cap` forms in a browser |
-| `python -m jobscraper apply --limit 5` | Prepare 5 forms |
+| `python -m jobscraper apply` | Open up to `apply.daily_cap` jobs in browser, review, and record status |
+| `python -m jobscraper apply --limit 5` | Open up to 5 jobs |
 | `python -m jobscraper apply --job <query>` | Target one job by company, title, URL, or ID |
-| `python -m jobscraper apply --submit` | Also click the final Submit button |
 | `python -m jobscraper sync` | Reconcile Google Sheet tabs and refresh Excel |
 | `python -m unittest discover -s tests` | Run unit tests |
 
@@ -130,7 +129,7 @@ job-hunter/
   apply_learnings.example.yaml  Copy to apply_learnings.yaml (git-ignored)
   setup.ps1                     Venv setup + optional Windows Scheduled Task
   job-hunt-bot.bat              Scrape, score, and update tracker
-  job-apply-bot.bat             Browser form-fill assistant
+  job-apply-bot.bat             Browser application launcher & status updater
   job-tracker-bot.bat           Reconcile Google Sheet + Excel backup
   SETUP_GOOGLE.md               Google Cloud service account & Sheet setup
   jobscraper/
@@ -140,7 +139,7 @@ job-hunter/
     normalize.py                HTML cleanup, work mode, seniority, salary
     sources/                    Source adapters (ATS APIs, job boards, remote feeds)
     output/                     Dedupe merge, Excel, Google Sheets sync
-    apply/                      Playwright form filler and session runner
+    apply/                      Browser application launcher & session runner
   tests/                        Unit tests
   credentials/                  Service account JSON (git-ignored)
   data/                         Local Excel output (git-ignored)
