@@ -224,6 +224,26 @@ class NaukriSource(BaseSource):
             return self._fetch_api()
         return self._fetch_browser()
 
+    def _open_browser_page(self, playwright):
+        settings = self._settings()
+        headless = bool(settings.get("headless", True))
+        from ..apply.filler import launch_context
+
+        session_dir = self.cfg.resolve(
+            settings.get("session_dir") or "apply/session"
+        )
+        context, browser_name = launch_context(
+            playwright,
+            session_dir,
+            headless=headless,
+            browser=self.cfg.section("apply").get("browser", "brave"),
+            executable_path=self.cfg.section("apply").get("browser_path", ""),
+        )
+        log.info("naukri: using %s (headless=%s)", browser_name, headless)
+        page = context.new_page()
+        _mask_fingerprint(page, headless)
+        return context, page
+
     # -- browser path ----------------------------------------------------
     def _fetch_browser(self) -> list[Job]:
         settings = self._settings()
@@ -233,35 +253,17 @@ class NaukriSource(BaseSource):
         ][: int(settings.get("max_queries", 4))]
         locations = search.get("locations", {}).get("naukri", ["hyderabad", "india"])
         max_pages = max(1, int(settings.get("max_pages", 1)))
-        detail_cap = max(0, int(settings.get("max_detail_fetches", 12)))
         delay = float(settings.get("request_delay", 3.0))
-        headless = bool(settings.get("headless", True))
         wait_ms = int(float(settings.get("wait_seconds", 20)) * 1000)
 
         jobs: list[Job] = []
         seen: set[str] = set()
         requests_made = 0
-        detail_pages = 0
 
         from playwright.sync_api import sync_playwright
 
-        from ..apply.filler import launch_context
-
-        session_dir = self.cfg.resolve(
-            settings.get("session_dir") or "apply/session"
-        )
-
         with sync_playwright() as playwright:
-            context, browser_name = launch_context(
-                playwright,
-                session_dir,
-                headless=headless,
-                browser=self.cfg.section("apply").get("browser", "brave"),
-                executable_path=self.cfg.section("apply").get("browser_path", ""),
-            )
-            log.info("naukri: using %s (headless=%s)", browser_name, headless)
-            page = context.new_page()
-            _mask_fingerprint(page, headless)
+            context, page = self._open_browser_page(playwright)
 
             try:
                 for keyword in keywords:
@@ -301,13 +303,41 @@ class NaukriSource(BaseSource):
                             break
                     if self.limit and len(jobs) >= self.limit:
                         break
+            finally:
+                try:
+                    context.close()
+                except Exception:
+                    pass
 
-                # Descriptions turn a title-only match into a real score, so
-                # open the postings themselves — capped, and only for jobs
-                # that are still inside the age window.
-                max_age = int(search.get("max_age_days", 7))
-                cutoff = date.today() - timedelta(days=max_age)
-                misses = 0
+        self.message = f"{len(jobs)} jobs from {requests_made} searches"
+        if self.failed_list:
+            self.message += f"; errors: {', '.join(self.failed_list[:4])}"
+        return jobs
+
+    def enrich(self, jobs: list[Job]) -> None:
+        """Fetch full descriptions only for prefiltered Naukri candidates."""
+        settings = self._settings()
+        if str(settings.get("mode", "browser")).lower() == "api":
+            return
+
+        detail_cap = max(0, int(settings.get("max_detail_fetches", 30)))
+        if not jobs or detail_cap <= 0:
+            return
+
+        delay = float(settings.get("request_delay", 3.0))
+        wait_ms = int(float(settings.get("wait_seconds", 20)) * 1000)
+        search = self.cfg.section("search")
+        max_age = int(search.get("max_age_days", 7))
+        cutoff = date.today() - timedelta(days=max_age)
+
+        detail_pages = 0
+        misses = 0
+
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as playwright:
+            context, page = self._open_browser_page(playwright)
+            try:
                 for job in jobs:
                     if detail_pages >= detail_cap or misses >= 3:
                         break
@@ -339,13 +369,10 @@ class NaukriSource(BaseSource):
                 except Exception:
                     pass
 
-        self.message = (
-            f"{len(jobs)} jobs from {requests_made} searches, "
-            f"{detail_pages} descriptions"
-        )
-        if self.failed_list:
+        log.info("naukri: fetched %d descriptions out of %d prefiltered job(s)", detail_pages, len(jobs))
+        self.message += f", {detail_pages} descriptions"
+        if self.failed_list and "errors:" not in self.message:
             self.message += f"; errors: {', '.join(self.failed_list[:4])}"
-        return jobs
 
     def _search_page(self, page, url: str, wait_ms: int) -> list[dict]:
         """Open a search page and read its cards, outlasting Akamai's bounces.

@@ -465,8 +465,8 @@ sources:
     max_pages: 1
     request_delay: 3.0
     wait_seconds: 20
-    # Descriptions are fetched one job at a time; this caps that work.
-    max_detail_fetches: 10
+    # Descriptions are fetched only for prefiltered candidates; this caps that work.
+    max_detail_fetches: 30
     session_dir: ""        # empty = apply.session_dir
     note: "Browser-rendered; API mode needs a recaptcha token."
 
