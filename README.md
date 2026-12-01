@@ -1,4 +1,5 @@
-<img width="512" height="512" alt="job-hunter-logo" src="https://github.com/user-attachments/assets/ea299195-f209-4440-89f7-1a7f6bc1638e" />
+<img width="250" height="250" alt="job-hunter-logo" src="https://github.com/user-attachments/assets/ea299195-f209-4440-89f7-1a7f6bc1638e" />
+
 # Job Hunter
 
 A **100% open-source (MIT) and completely free** automated job-search, scoring, and outreach tracking pipeline in Python. It scrapes public job boards and ATS APIs, filters and scores each posting against your skills and target roles, deduplicates across sources, tracks your pipeline in local Excel + optional free Google Sheets, extracts public hiring contacts, and launches applications directly in your system's everyday browser—with zero paid APIs or subscriptions required.
