@@ -18,6 +18,7 @@ apply/resume/*
 # Generated output
 data/*.xlsx
 data/*.csv
+data/*.json
 logs/*.log
 logs/*.log.*
 

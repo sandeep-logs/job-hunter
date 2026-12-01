@@ -15,10 +15,9 @@ profile:
   years_experience: 6.5
 
   # Roles that ask for fewer years than this are treated as too junior.
-  # Set to 5 so 5-8 year requirements match your 6.5 years experience.
-  seniority_min_years: 5
-  # Roles that ask for more than this are treated as overly senior and skipped.
-  seniority_max_years: 8
+  seniority_min_years: 3
+  # Roles that ask for more than this are treated as a stretch and skipped.
+  seniority_max_years: 12
 
   # Skills that earn normal weight when they appear in a job's title/description.
   skills_core:
@@ -124,25 +123,21 @@ profile:
   titles_primary:
     - devsecops
     - devsecops engineer
-    - senior devsecops engineer
     - platform engineer
-    - senior platform engineer
     - cloud security engineer
-    - senior cloud security engineer
+    - cloud security architect
     - devops engineer
-    - senior devops engineer
-    - lead devops engineer
     - site reliability engineer
-    - senior site reliability engineer
     - sre
     - kubernetes engineer
     - cloud engineer
-    - senior cloud engineer
     - infrastructure engineer
     - platform security engineer
     - security engineer
     - build engineer
     - release engineer
+    - cloud architect
+    - platform architect
 
   # AI-rich title phrases â€” these always score maximum role fit.
   titles_ai:
@@ -189,12 +184,6 @@ profile:
     - business analyst
     - project manager
     - scrum master
-    - principal
-    - staff
-    - distinguished
-    - fellow
-    - architect
-    - chief
     - data entry
     - outcomes manager
     - demand planning

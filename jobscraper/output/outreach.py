@@ -66,7 +66,7 @@ def build_manager_search_url(company: str) -> str:
         return ""
     query = (
         f'"{cleaned}" '
-        '("Engineering Manager" OR "Head of DevOps" OR "Platform" OR "DevSecOps" OR "Technical Recruiter")'
+        '("Hiring Manager" OR "Engineering Manager" OR "Technical Recruiter" OR "Talent Acquisition")'
     )
     return f"https://www.linkedin.com/search/results/people/?keywords={quote_plus(query)}"
 
