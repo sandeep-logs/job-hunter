@@ -338,6 +338,16 @@ class NaukriBlockTests(unittest.TestCase):
         self.assertFalse(naukri._looks_blocked("No jobs found for this search."))
         self.assertFalse(naukri._looks_blocked(""))
 
+    def test_enrich_skips_in_api_mode_or_zero_cap(self):
+        job = naukri.Job(source="naukri", title="DevOps Engineer", company="Acme")
+        api_source = naukri.NaukriSource(FakeConfig(sources={"naukri": {"mode": "api"}}))
+        api_source.enrich([job])
+        self.assertEqual(job.description, "")
+
+        zero_source = naukri.NaukriSource(FakeConfig(sources={"naukri": {"mode": "browser", "max_detail_fetches": 0}}))
+        zero_source.enrich([job])
+        self.assertEqual(job.description, "")
+
 
 if __name__ == "__main__":
     unittest.main()
