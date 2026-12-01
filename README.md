@@ -13,7 +13,7 @@ A **100% open-source (MIT) and completely free** automated job-search and ATS ap
 3. **Filters hard** before scoring using your rules in `config.yaml`: excluded title keywords, target role terms, seniority bounds, posting age, excluded companies, and work-mode/location rules (remote, hybrid cities, on-site cities).
 4. **Scores** surviving jobs `0–100` on skills, role fit, priority/domain keywords, seniority, location, and recency.
 5. **Deduplicates** across sources (e.g., the same role on LinkedIn, Indeed, and Greenhouse collapses into one row) and across runs.
-6. **Tracks** everything in a cumulative Google Sheet (`All Jobs`, `New Today`, `Applied`, `Run Log`) and a local Excel backup (`data/jobs_latest.xlsx`), preserving your `Status` and `Notes`.
+6. **Tracks & prepares outreach** in a cumulative Google Sheet (`All Jobs`, `New Today`, `Applied`, `Run Log`) and a local Excel backup (`data/jobs_latest.xlsx`), preserving your `Status`, `Notes`, `Hiring Contact` (public LinkedIn hiring team & JD emails), a 1-click `Find Manager` LinkedIn search link, and `Outreach Draft` (with full JDs cached locally in `data/job_descriptions.json` for AI-assisted drafting).
 7. **Launches applications** by opening target jobs directly in your everyday browser profile (where your logins, cookies, and autofill already reside), letting you inspect and submit manually, then instantly updates your status and notes across both Google Sheets and Excel.
 
 ---

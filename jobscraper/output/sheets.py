@@ -116,6 +116,10 @@ def _save_state(cfg, updates: list[dict]) -> None:
         log.debug("Could not save the apply status state: %s", error)
 
 
+def _table_range(title: str) -> str:
+    return f"'{title}'!A1:{_column_letter(len(COLUMNS) - 1)}"
+
+
 def _read_tab(service, spreadsheet_id: str, title: str) -> list[dict]:
     try:
         response = (
@@ -123,7 +127,7 @@ def _read_tab(service, spreadsheet_id: str, title: str) -> list[dict]:
             .values()
             .get(
                 spreadsheetId=spreadsheet_id,
-                range=f"'{title}'!A1:S",
+                range=_table_range(title),
                 # Return raw stored values rather than Google's evaluated,
                 # formatted representation.  FORMATTED_VALUE (the default)
                 # forces Sheets' calculation engine to run on every cell
@@ -186,12 +190,13 @@ def _reconcile_row(base: dict, others: list[dict], known: str = "") -> None:
     elif statuses:
         base["Status"] = next(iter(statuses))
 
-    if not str(base.get("Notes") or "").strip():
-        for row in others:
-            notes = str(row.get("Notes") or "").strip()
-            if notes:
-                base["Notes"] = notes
-                break
+    for field in ("Notes", "Hiring Contact", "Find Manager", "Outreach Draft"):
+        if not str(base.get(field) or "").strip():
+            for row in others:
+                value = str(row.get(field) or "").strip()
+                if value:
+                    base[field] = value
+                    break
 
 
 def _table_titles(settings: dict) -> list[str]:
@@ -269,6 +274,8 @@ def update_status(cfg, updates: list[dict]) -> int:
 
     status_column = _column_letter(COLUMNS.index("Status"))
     notes_column = _column_letter(COLUMNS.index("Notes"))
+    contact_column = _column_letter(COLUMNS.index("Hiring Contact"))
+    draft_column = _column_letter(COLUMNS.index("Outreach Draft"))
     touched = 0
 
     for title in _table_titles(settings):
@@ -278,7 +285,7 @@ def update_status(cfg, updates: list[dict]) -> int:
                 .values()
                 .get(
                     spreadsheetId=spreadsheet_id,
-                    range=f"'{title}'!A1:S",
+                    range=_table_range(title),
                     valueRenderOption="FORMULA",
                 )
                 .execute()
@@ -308,6 +315,22 @@ def update_status(cfg, updates: list[dict]) -> int:
                     {
                         "range": f"'{title}'!{notes_column}{sheet_row}",
                         "values": [[notes]],
+                    }
+                )
+            contact = str(update.get("Hiring Contact") or "").strip()
+            if contact and str(row.get("Hiring Contact") or "").strip() != contact:
+                data.append(
+                    {
+                        "range": f"'{title}'!{contact_column}{sheet_row}",
+                        "values": [[contact]],
+                    }
+                )
+            draft = str(update.get("Outreach Draft") or "").strip()
+            if draft and str(row.get("Outreach Draft") or "").strip() != draft:
+                data.append(
+                    {
+                        "range": f"'{title}'!{draft_column}{sheet_row}",
+                        "values": [[draft]],
                     }
                 )
 

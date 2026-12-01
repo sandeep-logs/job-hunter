@@ -189,6 +189,9 @@ class LinkedInSource(BaseSource):
                         element.get_text(" ", strip=True)
                         for element in soup.select("div.description__job-criteria-item")
                     )
+                    contact = _parse_hiring_team(soup)
+                    if contact:
+                        job.hiring_contact = contact
                 except Exception as error:
                     log.debug("LinkedIn detail parse failed for %s: %s", job.external_id, error)
 
@@ -199,3 +202,27 @@ class LinkedInSource(BaseSource):
             util.polite_sleep(3.0)
 
         self.message += f"; details fetched for {fetched}"
+
+
+def _parse_hiring_team(soup: BeautifulSoup) -> str:
+    """Extract the public 'Meet the hiring team' contact from LinkedIn guest HTML if shown."""
+    block = soup.select_one("div.message-the-recruiter")
+    if block is None:
+        return ""
+
+    name_node = block.select_one("h3.base-main-card__title") or block.select_one("h3")
+    role_node = block.select_one("h4.base-main-card__subtitle") or block.select_one("h4")
+    link_node = block.select_one("a[href*='/in/']") or block.select_one("a.message-the-recruiter__cta")
+
+    name = clean_space(name_node.get_text(" ", strip=True)) if name_node else ""
+    role = clean_space(role_node.get_text(" ", strip=True)) if role_node else ""
+    profile_url = ""
+    if link_node and link_node.get("href"):
+        raw_url = str(link_node.get("href")).split("?")[0].strip()
+        if "/in/" in raw_url:
+            profile_url = raw_url
+
+    if not name and not profile_url:
+        return ""
+    label = f"{name} ({role})" if name and role else (name or "Hiring Team")
+    return f"{label} — {profile_url}" if profile_url else label

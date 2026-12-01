@@ -10,6 +10,7 @@ from .models import Job
 from .normalize import detect_seniority, detect_work_mode, extract_salary, parse_required_years, strip_html
 from .output.excel import read_existing as read_excel, write as write_excel
 from .output.merge import applied_rows, merge_history, new_today
+from .output.outreach import enrich_outreach_fields, save_descriptions_cache
 from .output.sheets import read_existing as read_sheets, write as write_sheets
 from .scoring import location_fit, score_job, title_relevant
 from .sources import SourceReport, build_sources
@@ -196,12 +197,20 @@ def run(
         scored.append(job)
 
     scored = dedupe(scored)
+    for job in scored:
+        enrich_outreach_fields(job)
+
     log.info(
         "Scored %d matching jobs (%d below the %g floor)",
         len(scored),
         below_floor,
         min_score,
     )
+
+    descriptions_path = cfg.resolve(
+        cfg.section("output").get("descriptions_cache", "data/job_descriptions.json")
+    )
+    save_descriptions_cache(scored, descriptions_path)
 
     existing = _read_history(cfg)
     rows = merge_history(scored, existing, min_score=min_score)
