@@ -6,6 +6,14 @@ from ..models import Job
 from .columns import COLUMNS, job_to_row, normalize_row
 
 
+def _repair_apply_link(row: dict) -> None:
+    """Fix relative HiringCafe /applyclick/... paths stored in older tracker rows."""
+    url = str(row.get("Apply Link") or "").strip()
+    source = str(row.get("Source") or "").strip().lower()
+    if url.startswith("/") and (source == "hiringcafe" or url.startswith("/applyclick/")):
+        row["Apply Link"] = f"https://hiringcafe.com{url}"
+
+
 def merge_history(
     current_jobs: list[Job],
     existing_rows: list[dict],
@@ -88,7 +96,9 @@ def merge_history(
             except ValueError:
                 pass
 
-        output.append(normalize_row(old))
+        normalized = normalize_row(old)
+        _repair_apply_link(normalized)
+        output.append(normalized)
 
     output.sort(
         key=lambda row: (

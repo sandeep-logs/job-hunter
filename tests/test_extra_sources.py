@@ -161,6 +161,37 @@ class HiringCafeTests(unittest.TestCase):
         self.assertEqual(job.title, "Site Reliability Engineer")
         self.assertEqual(job.url, "https://hiringcafe.com/viewjob/job-9")
 
+    def test_relative_applyclick_url_is_made_absolute(self):
+        job = self.source._parse(
+            {
+                "id": "job-10",
+                "apply_url": "/applyclick/0/eqn62r307omqyws9",
+                "job_information": {"title": "Sr Platform Engineer - DevOps"},
+                "v5_processed_job_data": {"company_name": "Evolent", "workplace_type": "Remote"},
+            }
+        )
+        self.assertEqual(job.url, "https://hiringcafe.com/applyclick/0/eqn62r307omqyws9")
+
+    def test_enrich_resolves_applyclick_redirect(self):
+        job = self.source._parse(
+            {
+                "id": "job-10",
+                "apply_url": "/applyclick/0/eqn62r307omqyws9",
+                "job_information": {"title": "Sr Platform Engineer - DevOps"},
+                "v5_processed_job_data": {"company_name": "Evolent", "workplace_type": "Remote"},
+            }
+        )
+        with patch.object(
+            self.source,
+            "_resolve_apply_url",
+            return_value="https://evolent.wd1.myworkdayjobs.com/external/job/Pune/Sr-Platform-Engineer_JR-916917",
+        ):
+            self.source.enrich([job])
+        self.assertEqual(
+            job.url,
+            "https://evolent.wd1.myworkdayjobs.com/external/job/Pune/Sr-Platform-Engineer_JR-916917",
+        )
+
     def test_expired_jobs_are_skipped(self):
         self.assertIsNone(
             self.source._parse(
@@ -236,13 +267,45 @@ class NaukriHelperTests(unittest.TestCase):
             "https://www.naukri.com/senior-devsecops-engineer-jobs-in-hyderabad",
         )
         self.assertTrue(naukri._search_url("DevOps", "India", 2).endswith("?page=2"))
+        self.assertEqual(
+            naukri._search_url("DevOps", "Hyderabad", 1, max_age_days=7),
+            "https://www.naukri.com/devops-jobs-in-hyderabad?jobAge=7",
+        )
+        self.assertEqual(
+            naukri._search_url("DevOps", "Hyderabad", 2, max_age_days=7),
+            "https://www.naukri.com/devops-jobs-in-hyderabad?page=2&jobAge=7",
+        )
 
     def test_posted_age_from_text(self):
         today = date.today()
         self.assertEqual(naukri._posted_from_text("Posted: 3 days ago"), today - timedelta(days=3))
+        self.assertEqual(naukri._posted_from_text("Posted: 30+ days ago"), today - timedelta(days=30))
         self.assertEqual(naukri._posted_from_text("Posted 2 weeks ago"), today - timedelta(weeks=2))
+        self.assertEqual(naukri._posted_from_text("Posted: 3+ weeks ago"), today - timedelta(weeks=3))
         self.assertEqual(naukri._posted_from_text("Just now"), today)
         self.assertIsNone(naukri._posted_from_text("Actively hiring"))
+
+    def test_card_meta_skips_rating_and_reviews(self):
+        card = (
+            "Sr DevSecOps Engineer\n"
+            "S&P Global Market Intelligence\n"
+            "3.8\n"
+            "3642 Reviews\n"
+            "5-8 Yrs\n"
+            "Not Disclosed\n"
+            "Hyderabad\n"
+            "Posted: 2 days ago"
+        )
+        meta = naukri._card_meta("Sr DevSecOps Engineer", card)
+        self.assertEqual(meta["company"], "S&P Global Market Intelligence")
+        self.assertEqual(meta["location"], "Hyderabad")
+        self.assertEqual(meta["experience"], "5-8 Yrs")
+        self.assertEqual(meta["posted_at"], date.today() - timedelta(days=2))
+
+    def test_card_meta_does_not_treat_rating_as_location(self):
+        card = "DevSecOps Engineer\nAcme\n4.1\n120 Reviews\n5-8 Yrs"
+        meta = naukri._card_meta("DevSecOps Engineer", card)
+        self.assertEqual(meta["location"], "")
 
     def test_card_meta_reads_company_city_and_salary(self):
         card = (

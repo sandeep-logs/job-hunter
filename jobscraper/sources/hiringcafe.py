@@ -113,13 +113,12 @@ class HiringCafeSource(BaseSource):
             "dateFetchedPastNDays": int(settings.get("date_fetched_days", 7)),
         }
 
-    def _url(self, term: str, page: int) -> str:
+    def _url(self, term: str, page: int, *, classic: bool = False) -> str:
         state = urllib.parse.quote(json.dumps(self._state(term)))
-        return f"{BASE_URL}/?searchState={state}&page={page}"
+        prefix = f"{BASE_URL}/classic" if classic else BASE_URL
+        return f"{prefix}/?searchState={state}&page={page}" if not classic else f"{prefix}?searchState={state}&page={page}"
 
-    def _get_html(self, url: str, timeout: int) -> str:
-        status = 0
-        html = ""
+    def _fetch_url_html(self, url: str, timeout: int) -> tuple[int, str]:
         try:
             from scrapling.fetchers import Fetcher
 
@@ -133,6 +132,7 @@ class HiringCafeSource(BaseSource):
                 if isinstance(body, (bytes, bytearray))
                 else str(body)
             )
+            return status, html
         except Exception as error:  # scrapling missing or the request blew up
             log.debug("hiringcafe: scrapling GET failed (%s); using requests", error)
             html = util.get_text(
@@ -141,7 +141,13 @@ class HiringCafeSource(BaseSource):
                 timeout=timeout,
                 retries=2,
             )
-            status = 200
+            return 200, html
+
+    def _get_html(self, url: str, timeout: int) -> str:
+        status, html = self._fetch_url_html(url, timeout)
+        if status == 403 and "/classic?" not in url:
+            classic_url = url.replace(f"{BASE_URL}/?", f"{BASE_URL}/classic?", 1)
+            status, html = self._fetch_url_html(classic_url, timeout)
 
         if status in (403, 429, 503):
             raise RuntimeError(f"HTTP {status} — Cloudflare/bot check on hiringcafe.com")
@@ -212,6 +218,47 @@ class HiringCafeSource(BaseSource):
         if self.failed_list:
             self.message += f"; errors: {', '.join(self.failed_list[:4])}"
         return jobs
+
+    def _resolve_apply_url(self, url: str, timeout: int) -> str:
+        """Resolve /applyclick/ redirects to the final employer ATS URL."""
+        if not url.startswith(f"{BASE_URL}/applyclick/"):
+            return url
+        try:
+            from scrapling.fetchers import Fetcher
+
+            response = Fetcher.get(
+                url,
+                impersonate="chrome",
+                timeout=min(timeout, 15),
+                retries=1,
+                follow_redirects=False,
+            )
+            headers = getattr(response, "headers", None) or {}
+            location = headers.get("location") or headers.get("Location") or ""
+            if isinstance(location, str) and location.startswith(("http://", "https://")):
+                return clean_space(location)
+        except Exception as error:
+            log.debug("hiringcafe: redirect resolve failed for %s: %s", url, error)
+        return url
+
+    def enrich(self, jobs: list[Job]) -> None:
+        """Resolve relative/redirect apply links only for prefiltered candidates."""
+        if not jobs:
+            return
+        timeout = int(self.cfg.section("runtime").get("request_timeout", 30))
+        resolved = 0
+        for job in jobs:
+            if not job.url:
+                continue
+            if job.url.startswith("/"):
+                job.url = urllib.parse.urljoin(BASE_URL, job.url)
+            if job.url.startswith(f"{BASE_URL}/applyclick/"):
+                target = self._resolve_apply_url(job.url, timeout)
+                if target != job.url:
+                    job.url = target
+                    resolved += 1
+        if resolved:
+            self.message += f", {resolved} direct links"
 
     def _parse(self, item: dict) -> Job | None:
         if not isinstance(item, dict) or item.get("is_expired"):
@@ -292,6 +339,10 @@ class HiringCafeSource(BaseSource):
             str(item.get("id") or item.get("objectID") or v5.get("id") or "")
         )
         url = clean_space(item.get("apply_url") or "")
+        if url.startswith("/"):
+            url = urllib.parse.urljoin(BASE_URL, url)
+        elif url and not url.startswith(("http://", "https://")):
+            url = urllib.parse.urljoin(BASE_URL + "/", url)
         if not url and job_id:
             url = f"{BASE_URL}/viewjob/{job_id}"
 
