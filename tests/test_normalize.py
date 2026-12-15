@@ -32,6 +32,16 @@ class WorkModeTests(unittest.TestCase):
     def test_unknown(self):
         self.assertEqual(detect_work_mode("Platform Engineer", "Hyderabad, India", "Build things."), "unknown")
 
+    def test_home_based_location_is_remote_over_in_person_body(self):
+        self.assertEqual(
+            detect_work_mode(
+                "Senior Site Reliability Engineer",
+                "Home based - Worldwide",
+                "Travel occasionally for in-person company sprints.",
+            ),
+            "remote",
+        )
+
 
 class SeniorityTests(unittest.TestCase):
     def test_levels(self):

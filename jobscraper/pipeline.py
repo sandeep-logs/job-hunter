@@ -12,7 +12,7 @@ from .output.excel import read_existing as read_excel, write as write_excel
 from .output.merge import applied_rows, merge_history, new_today
 from .output.outreach import enrich_outreach_fields, save_descriptions_cache
 from .output.sheets import read_existing as read_sheets, write as write_sheets
-from .scoring import location_fit, score_job, title_relevant
+from .scoring import company_excluded, location_fit, score_job, title_relevant
 from .sources import SourceReport, build_sources
 
 log = logging.getLogger(__name__)
@@ -38,6 +38,8 @@ SOURCE_PRIORITY = {
     "hiringcafe": 1,
     "cutshort": 1,
 }
+
+ATS_SOURCES = {name for name, priority in SOURCE_PRIORITY.items() if priority == 3}
 
 
 @dataclass
@@ -72,6 +74,9 @@ def normalize_job(job: Job, cfg) -> Job:
 
 def prefilter(job: Job, cfg) -> bool:
     """Cheap checks before doing expensive detail fetches."""
+    if company_excluded(job.company, cfg):
+        return False
+
     if not title_relevant(job, cfg):
         return False
 
@@ -80,6 +85,9 @@ def prefilter(job: Job, cfg) -> bool:
         return False
 
     max_age = int(cfg.section("search").get("max_age_days", 7))
+    if job.source in ATS_SOURCES:
+        # Company ATS boards rarely refresh updated_at weekly on open roles.
+        max_age = int(cfg.section("search").get("ats_max_age_days", max(max_age, 30)))
     if job.posted_at is not None:
         if (date.today() - job.posted_at).days > max_age:
             return False
@@ -213,7 +221,12 @@ def run(
     save_descriptions_cache(scored, descriptions_path)
 
     existing = _read_history(cfg)
-    rows = merge_history(scored, existing, min_score=min_score)
+    rows = merge_history(
+        scored,
+        existing,
+        min_score=min_score,
+        exclude_companies=cfg.section("search").get("exclude_companies", []),
+    )
 
     timestamp = util.utcnow_iso()
     xlsx_path = cfg.resolve(

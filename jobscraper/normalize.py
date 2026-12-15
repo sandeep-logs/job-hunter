@@ -137,12 +137,12 @@ def detect_work_mode(title: str = "", location: str = "", description: str = "")
 
     if re.search(r"\bhybrid\b", headline):
         return "hybrid"
-    if re.search(r"\b(remote|wfh|work from home|anywhere)\b", headline):
+    if re.search(r"\b(remote|wfh|work from home|home[- ]based|anywhere)\b", headline):
         return "remote"
     if re.search(r"\b(on[- ]?site|in[- ]office|in[- ]person)\b", headline):
         return "onsite"
 
-    if re.search(r"\b(fully[- ]remote|remote[- ]first|100% remote|work from home|wfh|telecommut\w*|remote[- ]friendly|anywhere)\b", body):
+    if re.search(r"\b(fully[- ]remote|remote[- ]first|100% remote|work from home|home[- ]based|wfh|telecommut\w*|remote[- ]friendly|anywhere)\b", body):
         return "remote"
     if re.search(r"\bhybrid\b", body):
         return "hybrid"

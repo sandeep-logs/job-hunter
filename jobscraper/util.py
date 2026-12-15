@@ -58,6 +58,10 @@ def request(
                 continue
             response.raise_for_status()
             return response
+        except requests.HTTPError:
+            # 4xx client errors (other than 429, handled above) are permanent;
+            # retrying a 404/403 just wastes backoff seconds per dead token.
+            raise
         except requests.RequestException as error:
             last_error = error
             if attempt >= retries - 1:

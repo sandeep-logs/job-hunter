@@ -143,10 +143,10 @@ def _read_tab(service, spreadsheet_id: str, title: str) -> list[dict]:
         if error.resp.status in (400, 404):
             return []
         log.warning("Google Sheets read of '%s' failed: %s", title, error)
-        return []
+        return None
     except Exception as error:
         log.warning("Google Sheets read of '%s' failed: %s", title, error)
-        return []
+        return None
 
     return rows_from_values(response.get("values", []))
 
@@ -210,9 +210,16 @@ def _table_titles(settings: dict) -> list[str]:
 def _merged_rows(service, spreadsheet_id: str, settings: dict, known: dict[str, str] | None = None) -> list[dict]:
     """Read every table tab and reconcile the user's Status/Notes edits."""
     known = known or {}
+    all_title = settings.get("worksheet_all", "All Jobs")
     gathered: dict[str, list[dict]] = {}
     for title in _table_titles(settings):
-        for row in _read_tab(service, spreadsheet_id, title):
+        tab_rows = _read_tab(service, spreadsheet_id, title)
+        if tab_rows is None:
+            if title == all_title:
+                # Never return a partial tracker when the primary tab failed to read.
+                return []
+            continue
+        for row in tab_rows:
             key = _row_key(row)
             if not key:
                 continue

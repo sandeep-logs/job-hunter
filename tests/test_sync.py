@@ -101,5 +101,20 @@ class FlushUpdatesTests(unittest.TestCase):
         self.assertEqual(len(pending), 1)
 
 
+class DateNormalizationTests(unittest.TestCase):
+    def test_serial_dates_are_normalized_to_iso(self):
+        from jobscraper.output.columns import rows_from_values
+
+        rows = rows_from_values(
+            [
+                ["Job ID", "First Seen", "Last Seen", "Posted"],
+                ["job-1", 46357, "46356", ""],
+            ]
+        )
+        self.assertEqual(rows[0]["First Seen"], "2026-12-01")
+        self.assertEqual(rows[0]["Last Seen"], "2026-11-30")
+        self.assertEqual(rows[0]["Posted"], "")
+
+
 if __name__ == "__main__":
     unittest.main()

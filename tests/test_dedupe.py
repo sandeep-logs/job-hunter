@@ -115,6 +115,18 @@ class MergeFloorTests(unittest.TestCase):
             "https://hiringcafe.com/applyclick/0/eqn62r307omqyws9",
         )
 
+    def test_untouched_excluded_company_row_is_dropped_while_applied_survives(self):
+        new_epam = make_row(**{"Job ID": "1", "Company": "Epam Systems", "Status": "New", "Match Score": "90"})
+        applied_epam = make_row(**{"Job ID": "2", "Company": "Epam Systems", "Status": "Applied", "Match Score": "90"})
+        rows = merge_history(
+            [],
+            [new_epam, applied_epam],
+            today=date(2026, 11, 28),
+            min_score=75,
+            exclude_companies=["epam", "tcs"],
+        )
+        self.assertEqual([r["Job ID"] for r in rows], ["2"])
+
 
 if __name__ == "__main__":
     unittest.main()
