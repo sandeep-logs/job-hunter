@@ -27,6 +27,18 @@ def _contains_any(text: str, terms: Iterable[str]) -> bool:
     return any(_contains_term(text, str(term)) for term in terms)
 
 
+def company_excluded(company: str, cfg) -> bool:
+    """True when `company` matches any term in search.exclude_companies."""
+    excluded = [
+        str(term).strip().lower()
+        for term in (cfg.section("search").get("exclude_companies", []) or [])
+        if str(term).strip()
+    ]
+    if not excluded:
+        return False
+    return _contains_any((company or "").lower(), excluded)
+
+
 def title_relevant(job: Job, cfg) -> bool:
     profile = cfg["profile"]
     title = (job.title or "").lower()
@@ -363,8 +375,7 @@ def score_job(job: Job, cfg) -> Job:
         if _contains_term(full, str(term)):
             return _exclude(job, f"contains '{term}'")
 
-    excluded_companies = [str(c).lower() for c in search.get("exclude_companies", [])]
-    if job.company.lower() in excluded_companies:
+    if company_excluded(job.company, cfg):
         return _exclude(job, "company excluded in config")
 
     if job.posted_at is not None:

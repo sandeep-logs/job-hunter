@@ -3,7 +3,16 @@ from __future__ import annotations
 from datetime import date
 
 from ..models import Job
+from ..scoring import _contains_any
 from .columns import COLUMNS, job_to_row, normalize_row
+
+
+def _repair_apply_link(row: dict) -> None:
+    """Fix relative HiringCafe /applyclick/... paths stored in older tracker rows."""
+    url = str(row.get("Apply Link") or "").strip()
+    source = str(row.get("Source") or "").strip().lower()
+    if url.startswith("/") and (source == "hiringcafe" or url.startswith("/applyclick/")):
+        row["Apply Link"] = f"https://hiringcafe.com{url}"
 
 
 def merge_history(
@@ -12,6 +21,7 @@ def merge_history(
     today: date | None = None,
     history_days: int = 10,
     min_score: float | None = None,
+    exclude_companies: list[str] | None = None,
 ) -> list[dict]:
     """Merge this run into the cumulative tracker.
 
@@ -60,6 +70,11 @@ def merge_history(
         consumed_ids.add(job.uid)
 
     cutoff = (today or date.today()).toordinal() - max(0, int(history_days))
+    excluded_terms = [
+        str(term).strip().lower()
+        for term in (exclude_companies or [])
+        if str(term).strip()
+    ]
 
     for old in existing_rows:
         old_id = str(old.get("Job ID", ""))
@@ -67,6 +82,11 @@ def merge_history(
             continue
 
         status = str(old.get("Status", "") or "New").strip()
+
+        if excluded_terms and status in {"", "New"}:
+            old_company = str(old.get("Company") or "").lower()
+            if _contains_any(old_company, excluded_terms):
+                continue
 
         # A row nobody has touched that no longer clears the score floor is
         # dropped: raising min_score should clean out the rows the old floor
@@ -88,7 +108,9 @@ def merge_history(
             except ValueError:
                 pass
 
-        output.append(normalize_row(old))
+        normalized = normalize_row(old)
+        _repair_apply_link(normalized)
+        output.append(normalized)
 
     output.sort(
         key=lambda row: (

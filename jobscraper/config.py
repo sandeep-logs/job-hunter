@@ -66,13 +66,20 @@ class Config:
         return path if path.is_absolute() else (self.root / path)
 
 
-def load_config(path: str | Path = "config.yaml") -> Config:
+def load_config(path: str | Path = "config.yaml", *, include_local: bool = False) -> Config:
     config_path = Path(path)
     if not config_path.exists():
         raise FileNotFoundError(f"Config file not found: {config_path}")
 
     with config_path.open("r", encoding="utf-8") as handle:
         raw = yaml.safe_load(handle) or {}
+
+    if include_local and config_path.name == "config.yaml":
+        local_path = config_path.with_name("config.local.yaml")
+        if local_path.exists():
+            with local_path.open("r", encoding="utf-8") as handle:
+                local_raw = yaml.safe_load(handle) or {}
+            raw = _deep_merge(raw, local_raw)
 
     data = _deep_merge(DEFAULTS, raw)
 

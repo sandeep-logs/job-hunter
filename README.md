@@ -102,7 +102,7 @@ python -m jobscraper run --dry-run
 ### Hard Filters (Before Scoring)
 - **Excluded titles:** drops postings matching `profile.titles_exclude` (e.g., `intern`, `junior`, `director`).
 - **Target role signal:** keeps postings matching `profile.titles_primary`, `profile.titles_ai`, or `profile.titles_related_terms`.
-- **Seniority & recency:** drops roles outside `[seniority_min_years, seniority_max_years]` or older than `search.max_age_days`.
+- **Seniority & recency:** drops roles outside `[seniority_min_years, seniority_max_years]` or older than `search.max_age_days` (`search.ats_max_age_days` for direct ATS boards).
 
 ### Weighted Scoring
 Default weights in `config.yaml` (must sum to `1.0`, all tunable):
@@ -124,6 +124,7 @@ Default weights in `config.yaml` (must sum to `1.0`, all tunable):
 job-hunter/
   SKILL.md                      Agent Skill definition (for Claude Code / Codex / Cursor / Agensi)
   config.yaml                   Active configuration (ships with Remote Cloud/DevSecOps example)
+  config.local.yaml             Optional personal overrides merged on top (git-ignored)
   config.example.yaml           Reference configuration template
   setup.ps1                     Windows venv setup + optional Scheduled Task
   setup.sh                      macOS / Linux venv setup

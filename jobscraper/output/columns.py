@@ -1,8 +1,27 @@
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 from ..models import Job
+
+DATE_COLUMNS = {"Posted", "First Seen", "Last Seen"}
+_EXCEL_EPOCH = date(1899, 12, 30)
+
+
+def _normalize_date_value(value: Any) -> Any:
+    """Convert Excel/Google Sheets serial dates (e.g. 46357) back to YYYY-MM-DD."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        serial = int(value)
+        if 30000 <= serial <= 80000:
+            return (_EXCEL_EPOCH + timedelta(days=serial)).isoformat()
+    if isinstance(value, str):
+        text = value.strip()
+        if text.isdigit():
+            serial = int(text)
+            if 30000 <= serial <= 80000:
+                return (_EXCEL_EPOCH + timedelta(days=serial)).isoformat()
+    return value
 
 COLUMNS = [
     "Match Score",
@@ -87,7 +106,14 @@ def job_to_row(job: Job) -> dict[str, Any]:
 
 
 def normalize_row(row: dict) -> dict[str, str]:
-    return {column: row.get(column, "") for column in COLUMNS}
+    return {
+        column: (
+            _normalize_date_value(row.get(column, ""))
+            if column in DATE_COLUMNS
+            else row.get(column, "")
+        )
+        for column in COLUMNS
+    }
 
 
 def rows_from_values(values: list[list[Any]] | None) -> list[dict[str, str]]:
@@ -97,7 +123,16 @@ def rows_from_values(values: list[list[Any]] | None) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     for raw in values[1:]:
         raw = list(raw) + [""] * (len(header) - len(raw))
-        rows.append({header[i]: raw[i] for i in range(len(header))})
+        rows.append(
+            {
+                header[i]: (
+                    _normalize_date_value(raw[i])
+                    if header[i] in DATE_COLUMNS
+                    else raw[i]
+                )
+                for i in range(len(header))
+            }
+        )
     return rows
 
 

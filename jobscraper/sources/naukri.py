@@ -50,11 +50,25 @@ DETAIL_JS = """
     const el = document.querySelector(sel);
     if (el && (el.innerText || '').length > 80) { desc = el.innerText; break; }
   }
+  const locSelectors = ['[class*="jhc__loc"]', '[class*="loc"] a', '[class*="location"]', '[class*="loc"]'];
+  let loc = '';
+  for (const sel of locSelectors) {
+    for (const el of document.querySelectorAll(sel)) {
+      if (el.closest('header, nav, [role="search"]')) continue;
+      const txt = (el && el.innerText ? el.innerText : '').trim();
+      if (txt && txt.length > 2 && txt.length < 100 && !/^\\d+(\\.\\d+)?$/.test(txt)) {
+        loc = txt;
+        break;
+      }
+    }
+    if (loc) break;
+  }
   const body = document.body ? document.body.innerText : '';
   if (!desc) desc = body;
   return {
     desc: desc.slice(0, 6000),
     text: body.slice(0, 1200),
+    location: loc,
     title: document.title || '',
     url: location.href
   };
@@ -62,21 +76,32 @@ DETAIL_JS = """
 """
 
 PLACES = re.compile(
-    r"hyderabad|bengaluru|bangalore|pune|mumbai|chennai|delhi|gurugram|gurgaon|"
-    r"noida|kolkata|ahmedabad|jaipur|kochi|coimbatore|indore|remote|india",
+    r"hyderabad|secunderabad|bengaluru|bangalore|pune|mumbai|navi mumbai|thane|"
+    r"chennai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|jaipur|kochi|"
+    r"coimbatore|indore|trivandrum|thiruvananthapuram|chandigarh|"
+    r"work from home|wfh|pan india|remote|india",
     re.I,
 )
-POSTED_DAYS = re.compile(r"(\d+)\s*days?\s*ago", re.I)
-POSTED_WEEKS = re.compile(r"(\d+)\s*weeks?\s*ago", re.I)
+POSTED_DAYS = re.compile(r"(\d+)\+?\s*days?\s*ago", re.I)
+POSTED_WEEKS = re.compile(r"(\d+)\+?\s*weeks?\s*ago", re.I)
+POSTED_MONTHS = re.compile(r"(\d+)\+?\s*months?\s*ago", re.I)
+_RATING_LINE = re.compile(r"^\d(?:\.\d)?$")
+_REVIEWS_LINE = re.compile(r"\breviews?\b", re.I)
+_POSTED_LABEL = re.compile(r"posted\s*:?\s*([^\n]+)", re.I)
 
 
-def _search_url(keyword: str, location: str, page: int = 1) -> str:
+def _search_url(keyword: str, location: str, page: int = 1, max_age_days: int | None = None) -> str:
     """Build a Naukri search URL from a keyword and a city."""
     keyword_slug = re.sub(r"\s+", "-", keyword.strip().lower())
     location_slug = re.sub(r"\s+", "-", location.strip().lower())
     url = f"https://www.naukri.com/{quote(keyword_slug)}-jobs-in-{quote(location_slug)}"
+    params: list[str] = []
     if page > 1:
-        url += f"?page={page}"
+        params.append(f"page={page}")
+    if max_age_days and int(max_age_days) > 0:
+        params.append(f"jobAge={int(max_age_days)}")
+    if params:
+        url += "?" + "&".join(params)
     return url
 
 
@@ -93,38 +118,43 @@ def _posted_from_text(text: str) -> date | None:
     match = POSTED_WEEKS.search(text)
     if match:
         return date.today() - timedelta(weeks=int(match.group(1)))
+    match = POSTED_MONTHS.search(text)
+    if match:
+        return date.today() - timedelta(days=int(match.group(1)) * 30)
     return None
 
 
 def _card_meta(title: str, card_text: str) -> dict:
     """Pull company, location and posting age out of a card's visible text.
 
-    A Naukri card reads roughly: title, company, city, experience, salary,
-    "Posted: 3 days ago". The order is stable, so the first lines after the
-    title are the useful ones; anything matching a city is taken as location.
+    A Naukri card reads roughly: title, company, [rating, reviews], experience,
+    [salary], city, ..., "Posted: 3 days ago". Skip rating/review/experience
+    lines so a company star rating is never misread as a city.
     """
     lines = [line.strip() for line in (card_text or "").splitlines() if line.strip()]
     rest = [line for line in lines if line != title]
 
     company = rest[0] if rest else ""
-    location = ""
-    for line in rest[1:5]:
-        if PLACES.search(line) and len(line) < 90:
-            location = line
-            break
-    if not location and rest[1:2] and len(rest[1]) < 90:
-        location = rest[1]
-
     experience = next(
         (line for line in rest if re.search(r"\d+\s*-\s*\d+\s*(yrs|years)|fresher", line, re.I)),
         "",
     )
     salary = extract_salary(card_text) or ""
 
+    location = ""
+    for line in rest[1:8]:
+        if _RATING_LINE.match(line) or _REVIEWS_LINE.search(line):
+            continue
+        if line == experience or line.lower() == "not disclosed":
+            continue
+        if PLACES.search(line) and len(line) < 90:
+            location = line
+            break
+
     mode = "unknown"
-    if re.search(r"\bremote\b", f"{location} {card_text}", re.I):
+    if re.search(r"\b(remote|work from home|wfh)\b", f"{location} {card_text}", re.I):
         mode = "remote"
-    elif re.search(r"\bhybrid\b", card_text, re.I):
+    elif re.search(r"\bhybrid\b", f"{location} {card_text}", re.I):
         mode = "hybrid"
 
     return {
@@ -255,6 +285,7 @@ class NaukriSource(BaseSource):
         max_pages = max(1, int(settings.get("max_pages", 1)))
         delay = float(settings.get("request_delay", 3.0))
         wait_ms = int(float(settings.get("wait_seconds", 20)) * 1000)
+        max_age = int(search.get("max_age_days", 7))
 
         jobs: list[Job] = []
         seen: set[str] = set()
@@ -269,7 +300,7 @@ class NaukriSource(BaseSource):
                 for keyword in keywords:
                     for location in locations:
                         for page_number in range(1, max_pages + 1):
-                            url = _search_url(keyword, location, page_number)
+                            url = _search_url(keyword, location, page_number, max_age_days=max_age)
                             try:
                                 cards = self._search_page(page, url, wait_ms)
                             except Exception as error:
@@ -435,10 +466,17 @@ class NaukriSource(BaseSource):
     def _apply_detail(self, job: Job, detail: dict) -> None:
         text = str(detail.get("desc") or "")
         page_text = str(detail.get("text") or "")
+        detail_loc = clean_space(detail.get("location") or "")
         if text:
             job.description = clean_space(text)[:6000]
+        if not job.location and detail_loc and PLACES.search(detail_loc):
+            job.location = detail_loc
         if job.posted_at is None:
-            job.posted_at = _posted_from_text(page_text) or parse_date(page_text[:200])
+            posted_match = _POSTED_LABEL.search(page_text)
+            if posted_match:
+                job.posted_at = _posted_from_text(posted_match.group(1))
+            if job.posted_at is None:
+                job.posted_at = _posted_from_text(page_text) or parse_date(page_text[:200])
         if not job.salary:
             job.salary = extract_salary(page_text) or ""
 

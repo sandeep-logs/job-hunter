@@ -239,6 +239,9 @@ search:
       - "Remote"
 
   max_age_days: 7
+  # Company ATS boards (Greenhouse/Ashby/Lever/etc.) don't refresh updated_at
+  # weekly on open requisitions; give them a wider window in prefilter.
+  ats_max_age_days: 30
 
   work_mode:
     allow_remote: true
@@ -305,11 +308,13 @@ sources:
       - scaleai
       - figma
       - discord
+      - doordashusa
       - coinbase
       - dropbox
       - twilio
       - okta
       - pagerduty
+      - wizinc
 
   lever:
     enabled: true
@@ -330,6 +335,15 @@ sources:
       - replit
       - railway
       - langchain
+      - redis
+      - cohere
+      - notion
+      - sentry
+      - snyk
+      - kong
+      - temporal
+      - astronomer
+      - pinecone
 
   smartrecruiters:
     enabled: true

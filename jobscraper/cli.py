@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, include_local=True)
     if args.verbose:
         cfg.data.setdefault("runtime", {})["log_level"] = "DEBUG"
     setup_logging(cfg)

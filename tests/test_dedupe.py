@@ -76,11 +76,11 @@ class DedupeTests(unittest.TestCase):
 
 class MergeFloorTests(unittest.TestCase):
     def test_untouched_row_below_floor_is_dropped(self):
-        rows = merge_history([], [make_row(**{"Match Score": "70"})], min_score=75)
+        rows = merge_history([], [make_row(**{"Match Score": "70"})], today=date(2026, 11, 28), min_score=75)
         self.assertEqual(rows, [])
 
     def test_untouched_row_above_floor_is_kept(self):
-        rows = merge_history([], [make_row(**{"Match Score": "90"})], min_score=75)
+        rows = merge_history([], [make_row(**{"Match Score": "90"})], today=date(2026, 11, 28), min_score=75)
         self.assertEqual(len(rows), 1)
 
     def test_row_the_user_acted_on_survives_any_score(self):
@@ -88,6 +88,7 @@ class MergeFloorTests(unittest.TestCase):
             rows = merge_history(
                 [],
                 [make_row(Status=status, **{"Match Score": "40"})],
+                today=date(2026, 11, 28),
                 min_score=75,
             )
             self.assertEqual(len(rows), 1, status)
@@ -95,11 +96,36 @@ class MergeFloorTests(unittest.TestCase):
     def test_current_job_updates_existing_row_and_keeps_status(self):
         old = make_row(Status="Applied", Notes="referred", **{"Match Score": "80"})
         job = make_job("DevOps Engineer", score=92.0)
-        rows = merge_history([job], [old], min_score=75)
+        rows = merge_history([job], [old], today=date(2026, 11, 28), min_score=75)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["Status"], "Applied")
         self.assertEqual(rows[0]["Notes"], "referred")
         self.assertEqual(float(rows[0]["Match Score"]), 92.0)
+
+    def test_repairs_legacy_relative_hiringcafe_link(self):
+        old = make_row(
+            Source="hiringcafe",
+            Status="New",
+            **{"Match Score": "84.3", "Apply Link": "/applyclick/0/eqn62r307omqyws9"},
+        )
+        rows = merge_history([], [old], today=date(2026, 11, 28), min_score=75)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(
+            rows[0]["Apply Link"],
+            "https://hiringcafe.com/applyclick/0/eqn62r307omqyws9",
+        )
+
+    def test_untouched_excluded_company_row_is_dropped_while_applied_survives(self):
+        new_epam = make_row(**{"Job ID": "1", "Company": "Epam Systems", "Status": "New", "Match Score": "90"})
+        applied_epam = make_row(**{"Job ID": "2", "Company": "Epam Systems", "Status": "Applied", "Match Score": "90"})
+        rows = merge_history(
+            [],
+            [new_epam, applied_epam],
+            today=date(2026, 11, 28),
+            min_score=75,
+            exclude_companies=["epam", "tcs"],
+        )
+        self.assertEqual([r["Job ID"] for r in rows], ["2"])
 
 
 if __name__ == "__main__":

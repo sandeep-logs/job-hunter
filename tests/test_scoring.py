@@ -167,6 +167,61 @@ class PrefilterTests(unittest.TestCase):
         self.assertFalse(prefilter(stale, self.cfg))
         self.assertTrue(prefilter(self.make_job(), self.cfg))
 
+    def test_ats_posting_within_ats_window_is_kept(self):
+        from jobscraper.pipeline import prefilter
+
+        ats_recent = self.make_job(source="greenhouse", posted_at=date.today() - timedelta(days=14))
+        board_stale = self.make_job(source="linkedin", posted_at=date.today() - timedelta(days=14))
+        self.assertTrue(prefilter(ats_recent, self.cfg))
+        self.assertFalse(prefilter(board_stale, self.cfg))
+
+    def test_excluded_company_substring_is_dropped(self):
+        from jobscraper.pipeline import prefilter
+
+        cfg_data = deepcopy(self.cfg.data)
+        cfg_data["search"]["exclude_companies"] = ["infosys", "epam"]
+        cfg = Config(cfg_data, self.cfg.path)
+        self.assertFalse(prefilter(self.make_job(company="Infosys Limited"), cfg))
+        self.assertFalse(prefilter(self.make_job(company="Epam Systems"), cfg))
+
+    def test_http_404_is_not_retried(self):
+        from unittest.mock import MagicMock, patch
+        import requests
+        from jobscraper import util
+
+        resp = MagicMock()
+        resp.status_code = 404
+        resp.raise_for_status.side_effect = requests.HTTPError("404 Not Found", response=resp)
+        session = MagicMock()
+        session.request.return_value = resp
+
+        with patch("jobscraper.util.time.sleep") as sleep_mock:
+            with self.assertRaises(requests.HTTPError):
+                util.request("GET", "https://example.com/missing", retries=3, session=session)
+
+        self.assertEqual(session.request.call_count, 1)
+        sleep_mock.assert_not_called()
+
+    def test_config_local_override_applies_only_when_include_local_is_true(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "config.yaml").write_text(
+                "profile:\n  name: Template\nsearch:\n  max_age_days: 7\nsources: {}\n",
+                encoding="utf-8",
+            )
+            (root / "config.local.yaml").write_text(
+                "profile:\n  name: Local User\n",
+                encoding="utf-8",
+            )
+            base_cfg = load_config(root / "config.yaml")
+            local_cfg = load_config(root / "config.yaml", include_local=True)
+        self.assertEqual(base_cfg["profile"]["name"], "Template")
+        self.assertEqual(local_cfg["profile"]["name"], "Local User")
+        self.assertEqual(local_cfg["search"]["max_age_days"], 7)
+
 
 if __name__ == "__main__":
     unittest.main()
