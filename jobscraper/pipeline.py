@@ -92,6 +92,13 @@ def prefilter(job: Job, cfg) -> bool:
         if (date.today() - job.posted_at).days > max_age:
             return False
 
+    profile = cfg["profile"]
+    min_years = float(profile.get("seniority_min_years", 0))
+    max_years = float(profile.get("seniority_max_years", 99))
+    if job.required_years is not None:
+        if job.required_years < min_years or job.required_years > max_years:
+            return False
+
     return True
 
 

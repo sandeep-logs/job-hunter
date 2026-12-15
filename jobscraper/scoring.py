@@ -185,11 +185,20 @@ GLOBAL_LOCATION_PATTERNS = [
     r"\binternational\b",
 ]
 
+_FOREIGN_REMOTE_TARGET = (
+    r"(?:us|u\.s\.|usa|united states|uk|united kingdom|eu|europe|emea|"
+    r"canada|australia|germany|ireland|netherlands|singapore|north america|latam|americas)"
+)
+
 STRICT_FOREIGN_PATTERNS = [
-    r"must be (?:located|based|residing|resident) in the (?:us|u\.s\.|united states|uk|eu)",
-    r"only (?:open to|considering) (?:candidates|applicants) in the (?:us|u\.s\.|united states|uk|eu)",
-    r"remote within the (?:us|u\.s\.|united states|uk|eu)",
-    r"(?:us|uk|eu)[- ]only",
+    rf"must be (?:located|based|residing|resident|living) in (?:the )?{_FOREIGN_REMOTE_TARGET}\b",
+    rf"(?:position|role|work) must be performed (?:from )?(?:within|in) (?:the )?{_FOREIGN_REMOTE_TARGET}\b",
+    rf"(?:only (?:open to|considering)|open only to|hiring only in|available only in) (?:candidates|applicants|residents|those)?\s*(?:located |based |residing )?in (?:the )?{_FOREIGN_REMOTE_TARGET}\b",
+    rf"(?:remote\s*[-–:/(]\s*|remote\s+(?:within|in|across|from)\s+(?:the\s+)?){_FOREIGN_REMOTE_TARGET}\b",
+    rf"\b{_FOREIGN_REMOTE_TARGET}[- ]only\b",
+    rf"\b(?:us|u\.s\.|usa|uk|eu|canada|canadian|australia|emea)[- ]based\b",
+    rf"\b(?:authorized|eligible|legally permitted) to work in (?:the )?{_FOREIGN_REMOTE_TARGET}\b",
+    r"\b(?:u\.s\.|us|united states|uk|canadian|australian) (?:citizen|citizenship|work authorization|permanent resident)\b",
 ]
 
 
@@ -255,6 +264,25 @@ def _foreign_patterns(home_patterns: list[str], work: dict) -> list[str]:
     return patterns
 
 
+def _description_is_foreign(description: str, home_patterns: list[str], work: dict) -> bool:
+    """True when the JD restricts a 'Remote' role to a foreign country/region."""
+    if not description or not home_patterns:
+        return False
+
+    patterns = list(STRICT_FOREIGN_PATTERNS)
+    for term in work.get("remote_exclude_terms", []) or []:
+        cleaned = str(term).strip().lower()
+        if cleaned:
+            patterns.append(rf"\b{re.escape(cleaned)}\b")
+
+    for pattern in patterns:
+        for match in re.finditer(pattern, description):
+            window = description[max(0, match.start() - 60) : match.end() + 60]
+            if not _matches(window, home_patterns):
+                return True
+    return False
+
+
 def _location_verdict(job: Job, cfg=None) -> str:
     """home | foreign | global | remote | unknown — judged from location and configured region."""
     work = cfg.section("search").get("work_mode", {}) if cfg is not None else {}
@@ -272,15 +300,19 @@ def _location_verdict(job: Job, cfg=None) -> str:
     if _matches(location, GLOBAL_LOCATION_PATTERNS):
         if foreign_patterns and _matches(title, foreign_patterns):
             return "foreign"
+        if _description_is_foreign(description, home_patterns, work):
+            return "foreign"
         return "global"
     if re.search(r"\b(remote|distributed|home[- ]based|work from home|wfh)\b", location):
         if foreign_patterns and _matches(title, foreign_patterns):
+            return "foreign"
+        if _description_is_foreign(description, home_patterns, work):
             return "foreign"
         return "remote"
 
     if not location:
         if re.search(r"\b(remote|work from home|wfh)\b", description):
-            if home_patterns and _matches(description, STRICT_FOREIGN_PATTERNS) and not _matches(description, home_patterns):
+            if _description_is_foreign(description, home_patterns, work):
                 return "foreign"
             return "remote"
         return "unknown"

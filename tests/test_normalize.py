@@ -56,6 +56,19 @@ class ParseTests(unittest.TestCase):
     def test_required_years(self):
         self.assertEqual(parse_required_years("Minimum of 6 years of experience"), 6)
         self.assertEqual(parse_required_years("5-8 years in platform engineering"), 5)
+        self.assertEqual(parse_required_years("7-12 yrs"), 7)
+        self.assertEqual(
+            parse_required_years("8+ years in cybersecurity roles, with 5+ years in cloud"),
+            8,
+        )
+        self.assertEqual(
+            parse_required_years("After 25 years in business, minimum 5 years of experience"),
+            5,
+        )
+        self.assertEqual(
+            parse_required_years("5+ years required, 10+ years preferred"),
+            5,
+        )
         self.assertIsNone(parse_required_years("No numbers here"))
 
     def test_dates(self):

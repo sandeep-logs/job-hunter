@@ -143,6 +143,42 @@ class ScoringTests(unittest.TestCase):
         )
         self.assertEqual(job.excluded, "")
 
+    def test_remote_label_with_us_only_description_is_excluded(self):
+        job = score_job(
+            self.make_job(
+                location="Remote",
+                work_mode="remote",
+                description=(
+                    "Location: Remote - US. This position must be performed from within "
+                    "the United States. Kubernetes, Terraform and AWS."
+                ),
+            ),
+            self.india_cfg,
+        )
+        self.assertTrue(job.excluded)
+
+    def test_anywhere_label_with_uk_work_auth_is_excluded(self):
+        job = score_job(
+            self.make_job(
+                location="Anywhere",
+                work_mode="remote",
+                description="Must be authorized to work in the United Kingdom. Kubernetes, AWS.",
+            ),
+            self.india_cfg,
+        )
+        self.assertTrue(job.excluded)
+
+    def test_remote_with_india_and_us_co_listed_is_allowed(self):
+        job = score_job(
+            self.make_job(
+                location="Remote",
+                work_mode="remote",
+                description="Remote - US / India. Kubernetes, Terraform, Azure, AWS.",
+            ),
+            self.india_cfg,
+        )
+        self.assertEqual(job.excluded, "")
+
 
 class PrefilterTests(unittest.TestCase):
     @classmethod
@@ -166,6 +202,17 @@ class PrefilterTests(unittest.TestCase):
         stale = self.make_job(posted_at=date.today() - timedelta(days=60))
         self.assertFalse(prefilter(stale, self.cfg))
         self.assertTrue(prefilter(self.make_job(), self.cfg))
+
+    def test_prefilter_drops_out_of_range_required_years(self):
+        from jobscraper.pipeline import prefilter
+
+        cfg_data = deepcopy(self.cfg.data)
+        cfg_data["profile"]["seniority_min_years"] = 4
+        cfg_data["profile"]["seniority_max_years"] = 7
+        cfg = Config(cfg_data, self.cfg.path)
+        self.assertFalse(prefilter(self.make_job(required_years=8), cfg))
+        self.assertFalse(prefilter(self.make_job(required_years=2), cfg))
+        self.assertTrue(prefilter(self.make_job(required_years=6), cfg))
 
     def test_ats_posting_within_ats_window_is_kept(self):
         from jobscraper.pipeline import prefilter

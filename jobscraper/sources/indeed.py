@@ -29,6 +29,7 @@ class IndeedSource(BaseSource):
         delay = float(settings.get("request_delay", 4.0))
         max_age_days = int(search.get("max_age_days", 7))
         use_browser = bool(settings.get("use_browser", True))
+        base_url = str(settings.get("base_url") or "https://www.indeed.com").rstrip("/")
 
         jobs: list[Job] = []
         seen: set[str] = set()
@@ -45,7 +46,7 @@ class IndeedSource(BaseSource):
                         "sort": "date",
                         "start": page * 10,
                     }
-                    url = f"https://www.indeed.com/jobs?{urlencode(params)}"
+                    url = f"{base_url}/jobs?{urlencode(params)}"
                     try:
                         page_obj = scrapling_get(url, browser=use_browser)
                     except Exception as error:
@@ -68,7 +69,7 @@ class IndeedSource(BaseSource):
 
                     added = 0
                     for card in cards:
-                        job = self._parse_card(card, location)
+                        job = self._parse_card(card, location, base_url=base_url)
                         if job is None or job.external_id in seen:
                             continue
                         seen.add(job.external_id)
@@ -99,6 +100,7 @@ class IndeedSource(BaseSource):
         max_fetches = int(settings.get("max_detail_fetches", 30))
         use_browser = bool(settings.get("use_browser", False))
         delay = float(settings.get("request_delay", 4.0))
+        base_url = str(settings.get("base_url") or "https://www.indeed.com").rstrip("/")
 
         ids = [
             job.external_id
@@ -113,7 +115,7 @@ class IndeedSource(BaseSource):
 
         for index in range(0, len(ids), 10):
             chunk = ids[index : index + 10]
-            url = "https://www.indeed.com/rpc/jobdescs?jks=" + ",".join(chunk)
+            url = f"{base_url}/rpc/jobdescs?jks=" + ",".join(chunk)
             try:
                 page = scrapling_get(url, browser=use_browser)
             except Exception as error:
@@ -135,7 +137,7 @@ class IndeedSource(BaseSource):
 
         self.message += f"; descriptions fetched for {fetched}"
 
-    def _parse_card(self, card, search_location: str) -> Job | None:
+    def _parse_card(self, card, search_location: str, base_url: str = "https://www.indeed.com") -> Job | None:
         title = node_text(
             card,
             "h3.jobTitle span::text",
@@ -175,9 +177,9 @@ class IndeedSource(BaseSource):
                 jk = match.group(1)
 
         if jk:
-            url = f"https://www.indeed.com/viewjob?jk={jk}"
+            url = f"{base_url}/viewjob?jk={jk}"
         elif href:
-            url = href if href.startswith("http") else urljoin("https://www.indeed.com", href)
+            url = href if href.startswith("http") else urljoin(base_url, href)
         else:
             return None
 

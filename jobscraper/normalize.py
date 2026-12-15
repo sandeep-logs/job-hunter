@@ -164,30 +164,53 @@ def detect_seniority(title: str) -> str:
     return "mid"
 
 
+_COMPANY_AGE_RE = re.compile(
+    r"\b(?:over|for|after|nearly|almost|more than)?\s*\d+\+?\s*(?:years?|yrs?)\s+"
+    r"(?:in\s+business|of\s+history|in\s+the\s+industry|old|ago)\b"
+)
+_OPTIONAL_YEARS_RE = re.compile(
+    r"\b(?:preferred|nice to have|bonus|desirable|advantage|a plus|ideal(?:ly)?)\b"
+)
+
+
+_YEARS_UNIT = r"(?:years?|yrs?)'?"
+_YEARS_PATTERN = re.compile(
+    rf"(?:"
+    rf"(?P<range>\d+(?:\.\d+)?)\s*(?:\+|plus)?\s*(?:-|to)\s*\d+(?:\.\d+)?\s*\+?\s*{_YEARS_UNIT}"
+    rf"|(?P<plus>\d+(?:\.\d+)?)\s*\+\s*{_YEARS_UNIT}"
+    rf"|(?:minimum|min\.?|at\s+least)\s*(?:of\s*)?(?P<min>\d+(?:\.\d+)?)\s*{_YEARS_UNIT}"
+    rf"|(?P<exp>\d+(?:\.\d+)?)\s*{_YEARS_UNIT}\s*(?:of\s*)?(?:experience|exp\.?)"
+    rf"|(?P<in>\d+(?:\.\d+)?)\s*{_YEARS_UNIT}\s*(?:in|with|working)\b"
+    rf")"
+)
+
+
 def parse_required_years(text: str) -> Optional[float]:
-    """Extract the minimum years of experience a posting asks for."""
+    """Extract the highest required years-of-experience gate from a posting."""
     if not text:
         return None
     t = str(text).lower().replace("–", "-").replace("—", "-")
-    patterns = [
-        r"(\d+(?:\.\d+)?)\s*(?:\+|plus)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*\+?\s*years?",
-        r"(\d+(?:\.\d+)?)\s*\+\s*years?",
-        r"minimum\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*years?",
-        r"(\d+(?:\.\d+)?)\s*years?\s*(?:of\s*)?(?:experience|exp)",
-        r"(\d+(?:\.\d+)?)\s*years?\s*(?:in|with|working)",
-    ]
-    candidates: list[float] = []
-    for pattern in patterns:
-        for match in re.finditer(pattern, t):
-            try:
-                candidates.append(float(match.group(1)))
-            except (TypeError, ValueError):
-                continue
-    if not candidates:
-        return None
-    # Ignore absurd values and take the smallest stated requirement.
-    sane = [c for c in candidates if 0 <= c <= 30]
-    return min(sane) if sane else None
+    t = _COMPANY_AGE_RE.sub(" ", t)
+    required: list[float] = []
+    optional: list[float] = []
+    for match in _YEARS_PATTERN.finditer(t):
+        raw = next((g for g in match.groups() if g is not None), None)
+        if raw is None:
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if not (0 <= value <= 20):
+            continue
+        context = f"{t[max(0, match.start() - 20) : match.start()]} {t[match.end() : match.end() + 35]}"
+        if _OPTIONAL_YEARS_RE.search(context):
+            optional.append(value)
+        else:
+            required.append(value)
+    if required:
+        return max(required)
+    return min(optional) if optional else None
 
 
 _REL_AGO = re.compile(r"(\d+)\s*(minute|hour|day|week|month)s?\s+ago", re.I)

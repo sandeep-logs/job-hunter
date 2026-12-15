@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from .. import util
 from ..models import Job
-from ..normalize import clean_space, extract_salary, parse_date, strip_html
+from ..normalize import clean_space, extract_salary, parse_date, parse_required_years, strip_html
 from .base import BaseSource
 
 log = logging.getLogger(__name__)
@@ -447,6 +447,7 @@ class NaukriSource(BaseSource):
         meta = _card_meta(title, str(card.get("card") or ""))
         slug = href.split("/job-listings-")[-1].split("?")[0]
         job_id = slug.rsplit("-", 1)[-1] if slug else href
+        card_years = parse_required_years(meta["experience"]) or parse_required_years(slug.replace("-", " "))
 
         return Job(
             source=self.name,
@@ -459,6 +460,7 @@ class NaukriSource(BaseSource):
             posted_at=meta["posted_at"],
             salary=meta["salary"],
             work_mode=meta["work_mode"],
+            required_years=card_years,
             tags=[],
             raw={"experience": meta["experience"], "slug": slug},
         )
@@ -469,6 +471,9 @@ class NaukriSource(BaseSource):
         detail_loc = clean_space(detail.get("location") or "")
         if text:
             job.description = clean_space(text)[:6000]
+            detail_years = parse_required_years(f"{job.title} {job.description}")
+            if detail_years is not None and (job.required_years is None or detail_years > job.required_years):
+                job.required_years = detail_years
         if not job.location and detail_loc and PLACES.search(detail_loc):
             job.location = detail_loc
         if job.posted_at is None:
